@@ -1,122 +1,91 @@
-with open("index_6.html", "r", encoding="utf-8") as f:
+with open("index.html", "r", encoding="utf-8") as f:
     src = f.read()
 
-# 1. Atualizar badge da Etapa 3 no menu lateral e adicionar estilos auxiliares para abas internas/modais
+# 1. Atualizar badge da Etapa 4 no menu lateral
 src = src.replace(
-    '''          <button type="button" data-section="cases" class="nav-item">
-            <i data-lucide="folder-kanban" class="w-4 h-4"></i>
-            <span>Processos e Autos</span>
-            <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-gray-300">Etapa 3</span>
+    '''          <button type="button" data-section="library" class="nav-item">
+            <i data-lucide="book-open-check" class="w-4 h-4"></i>
+            <span>Modelos, Leis e Jurisprudência</span>
+            <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-gray-300">Etapa 4</span>
           </button>''',
-    '''          <button type="button" data-section="cases" class="nav-item">
-            <i data-lucide="folder-kanban" class="w-4 h-4"></i>
-            <span>Processos e Autos</span>
-            <span id="navCasesCount" class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">0</span>
+    '''          <button type="button" data-section="library" class="nav-item">
+            <i data-lucide="book-open-check" class="w-4 h-4"></i>
+            <span>Modelos, Leis e Jurisprudência</span>
+            <span id="navLibraryCount" class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300">Acervo</span>
           </button>'''
 )
 
-extra_css = """    .subtab-btn {
-      padding: 0.5rem 0.9rem;
-      font-size: 0.82rem;
-      font-weight: 600;
-      border-bottom: 2px solid transparent;
-      color: var(--portal-muted);
-      transition: all 0.16s ease;
-      cursor: pointer;
-    }
-    .subtab-btn:hover {
-      color: var(--portal-text);
-    }
-    .subtab-btn.active {
-      color: #ffffff;
-      border-bottom-color: var(--portal-accent);
-    }
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.3rem;
-      padding: 0.18rem 0.55rem;
-      border-radius: 9999px;
-      font-size: 0.7rem;
-      font-weight: 600;
-      border: 1px solid rgba(255, 255, 255, 0.12);
-    }
-"""
-src = src.replace("  </style>", extra_css + "  </style>", 1)
-
-# 2. Substituir placeholder #sec-cases pelo módulo completo da Etapa 3
-old_sec_cases = """        <section id="sec-cases" class="hidden portal-card p-8 text-center space-y-3">
-          <i data-lucide="folder-kanban" class="w-10 h-10 text-amber-400 mx-auto"></i>
-          <h3 class="text-lg font-semibold text-white">Módulo de Processos, Participantes, Movimentações e Autos</h3>
+# 2. Substituir placeholder #sec-library pelo módulo completo da Etapa 4
+old_sec_library = """        <section id="sec-library" class="hidden portal-card p-8 text-center space-y-3">
+          <i data-lucide="book-open-check" class="w-10 h-10 text-blue-400 mx-auto"></i>
+          <h3 class="text-lg font-semibold text-white">Consulta Processual, Modelos Jurídicos, Legislação e Jurisprudência</h3>
           <p class="text-sm text-gray-400 max-w-xl mx-auto">
-            Pronto para integração na <strong>Etapa 3</strong> sobre as tabelas <code>judicial_cases</code>, <code>case_participants</code>, <code>case_movements</code> e <code>case_filings</code> com controle de sigilo por polo.
+            Pronto para integração na <strong>Etapa 4</strong> com acervo editável, distinção entre registros internos e fontes oficiais e busca dinâmica.
           </p>
         </section>"""
 
-new_sec_cases = """        <section id="sec-cases" class="hidden space-y-6">
-          <!-- Barra de Ações e Filtros de Processos -->
-          <div class="portal-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div class="flex flex-col sm:flex-row gap-3 flex-1">
-              <div class="relative flex-1">
-                <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
-                <input id="caseSearchInput" type="text" placeholder="Buscar por nº do processo, título ou classe..." class="portal-input !pl-9 !py-2 !text-xs" />
-              </div>
-              <select id="caseStatusFilter" class="portal-input !py-2 !text-xs sm:!w-52">
-                <option value="ALL">Todas as Situações</option>
-                <option value="Em andamento">Em andamento</option>
-                <option value="Aguardando manifestação">Aguardando manifestação</option>
-                <option value="Concluso para decisão">Concluso para decisão</option>
-                <option value="Suspenso">Suspenso</option>
-                <option value="Arquivado">Arquivado</option>
-                <option value="Julgado">Julgado</option>
-              </select>
+new_sec_library = """        <section id="sec-library" class="hidden space-y-6">
+          <!-- Abas Principais da Etapa 4 -->
+          <div class="portal-card p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-lib-tab="consulta" class="lib-tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-500/40 flex items-center gap-1.5">
+                <i data-lucide="search-check" class="w-4 h-4"></i>
+                Consulta Processual Pública
+              </button>
+              <button type="button" data-lib-tab="modelos" class="lib-tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-white/5 text-gray-300 border border-white/10 hover:text-white flex items-center gap-1.5">
+                <i data-lucide="file-text" class="w-4 h-4"></i>
+                Modelos Jurídicos
+              </button>
+              <button type="button" data-lib-tab="legislacao" class="lib-tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-white/5 text-gray-300 border border-white/10 hover:text-white flex items-center gap-1.5">
+                <i data-lucide="landmark" class="w-4 h-4"></i>
+                Legislação
+              </button>
+              <button type="button" data-lib-tab="jurisprudencia" class="lib-tab-btn px-3.5 py-2 rounded-lg text-xs font-semibold bg-white/5 text-gray-300 border border-white/10 hover:text-white flex items-center gap-1.5">
+                <i data-lucide="gavel" class="w-4 h-4"></i>
+                Jurisprudência
+              </button>
             </div>
+
             <div class="flex items-center gap-2">
-              <button id="btnRefreshCases" type="button" class="px-3 py-2 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 flex items-center gap-1.5">
+              <button id="btnRefreshLibrary" type="button" class="px-3 py-2 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 flex items-center gap-1.5">
                 <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
                 Atualizar
               </button>
-              <button id="btnToggleNewCaseModal" type="button" class="btn-accent !py-2 !px-3.5 !text-xs flex items-center gap-1.5">
-                <i data-lucide="file-plus-2" class="w-4 h-4"></i>
-                Instaurar Processo
+              <button id="btnToggleNewLibItem" type="button" class="hidden btn-accent !py-2 !px-3.5 !text-xs flex items-center gap-1.5">
+                <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                <span id="btnNewLibItemLabel">Novo Registro</span>
               </button>
             </div>
           </div>
 
-          <!-- Formulário Expansível de Instauração de Novo Processo -->
-          <div id="newCasePanel" class="hidden portal-card p-6 border-amber-500/30">
-            <div class="flex items-center justify-between pb-4 mb-5 border-b border-white/10">
-              <div>
-                <h3 class="text-base font-bold text-white flex items-center gap-2">
-                  <i data-lucide="gavel" class="w-4 h-4 text-amber-400"></i>
-                  Instaurar Novo Processo Judicial / Procedimento
-                </h3>
-                <p class="text-xs text-gray-400 mt-0.5">O criador é vinculado automaticamente aos autos; selecione o relator e a classe processual.</p>
-              </div>
-              <button id="btnCloseNewCasePanel" type="button" class="text-gray-400 hover:text-white p-1">
-                <i data-lucide="x" class="w-4 h-4"></i>
-              </button>
-            </div>
-
-            <form id="createCaseForm" class="space-y-4">
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <!-- =============================================================== -->
+          <!-- SUB-MÓDULO A: CONSULTA PROCESSUAL PÚBLICA / UNIFICADA           -->
+          <!-- =============================================================== -->
+          <div id="libView-consulta" class="space-y-5">
+            <div class="portal-card p-6 space-y-4">
+              <div class="flex flex-col md:flex-row md:items-center justify-between gap-2">
                 <div>
-                  <label for="newCaseNumber" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
-                    Número dos Autos *
-                  </label>
-                  <div class="flex gap-1.5">
-                    <input id="newCaseNumber" type="text" required placeholder="0000000-00.2026.8.00.0001" class="portal-input font-mono-code !text-xs" />
-                    <button id="btnGenCaseNum" type="button" title="Gerar numeração automática" class="px-2.5 rounded bg-white/5 hover:bg-white/10 border border-white/10 text-amber-300 text-xs shrink-0">
-                      Auto
-                    </button>
-                  </div>
+                  <h3 class="text-base font-bold text-white flex items-center gap-2">
+                    <i data-lucide="search" class="w-4 h-4 text-amber-400"></i>
+                    Consulta Unificada de Autos e Andamentos
+                  </h3>
+                  <p class="text-xs text-gray-400 mt-0.5">
+                    Pesquise processos pelo número único, assunto ou classe processual e acompanhe a linha do tempo pública.
+                  </p>
                 </div>
+                <span class="text-[11px] px-2.5 py-1 rounded-full bg-blue-950/90 text-blue-200 border border-blue-700/40">
+                  Sigilo de peças protegido por RLS
+                </span>
+              </div>
 
-                <div>
-                  <label for="newCaseCategory" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
-                    Classe / Natureza *
-                  </label>
-                  <select id="newCaseCategory" required class="portal-input !text-xs">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                <div class="sm:col-span-6 relative">
+                  <i data-lucide="hash" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                  <input id="publicCaseSearchQuery" type="text" placeholder="Digite o nº do processo (ex.: 0000000-00.2026...) ou assunto..." class="portal-input !pl-9 !py-2 !text-xs" />
+                </div>
+                <div class="sm:col-span-3">
+                  <select id="publicCaseCategoryFilter" class="portal-input !py-2 !text-xs">
+                    <option value="ALL">Todas as Classes</option>
                     <option value="Ação Penal">Ação Penal</option>
                     <option value="Inquérito Policial">Inquérito Policial</option>
                     <option value="Ação Civil Pública">Ação Civil Pública</option>
@@ -124,15 +93,12 @@ new_sec_cases = """        <section id="sec-cases" class="hidden space-y-6">
                     <option value="Mandado de Segurança">Mandado de Segurança</option>
                     <option value="Habeas Corpus">Habeas Corpus</option>
                     <option value="Execução Penal">Execução Penal</option>
-                    <option value="Outro">Outro (especificar)</option>
+                    <option value="Outro">Outro</option>
                   </select>
                 </div>
-
-                <div>
-                  <label for="newCaseStatus" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
-                    Situação Inicial *
-                  </label>
-                  <select id="newCaseStatus" required class="portal-input !text-xs">
+                <div class="sm:col-span-3">
+                  <select id="publicCaseStatusFilter" class="portal-input !py-2 !text-xs">
+                    <option value="ALL">Todas as Situações</option>
                     <option value="Em andamento">Em andamento</option>
                     <option value="Aguardando manifestação">Aguardando manifestação</option>
                     <option value="Concluso para decisão">Concluso para decisão</option>
@@ -142,871 +108,686 @@ new_sec_cases = """        <section id="sec-cases" class="hidden space-y-6">
                   </select>
                 </div>
               </div>
+            </div>
 
-              <div id="newCaseCustomCatWrap" class="hidden">
-                <label for="newCaseCategoryCustom" class="block text-xs font-semibold uppercase tracking-wider text-amber-300 mb-1.5">
-                  Especifique a Classe Processual ("Outro") *
-                </label>
-                <input id="newCaseCategoryCustom" type="text" placeholder="Ex.: Cautelar de Busca e Apreensão / Sindicância Administrativa" class="portal-input" />
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+              <div class="lg:col-span-5 portal-card p-4 space-y-3">
+                <div class="flex items-center justify-between pb-2 border-b border-white/10">
+                  <h4 class="text-xs font-bold uppercase tracking-wider text-gray-300">Resultados da Consulta</h4>
+                  <span id="publicCasesCount" class="text-[11px] font-mono-code text-amber-300">0 registros</span>
+                </div>
+                <div id="publicCasesList" class="space-y-2 max-h-[60vh] overflow-y-auto pr-1"></div>
               </div>
 
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <div class="sm:col-span-2">
-                  <label for="newCaseTitle" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
-                    Assunto / Título do Processo *
-                  </label>
-                  <input id="newCaseTitle" type="text" required minlength="4" placeholder="Ex.: Ministério Público x Investigados — Operação Horizonte" class="portal-input" />
+              <div class="lg:col-span-7 portal-card p-6 min-h-[340px]">
+                <div id="publicCaseEmpty" class="py-14 text-center space-y-2">
+                  <i data-lucide="file-search" class="w-9 h-9 text-gray-500 mx-auto"></i>
+                  <p class="text-sm font-semibold text-gray-200">Selecione um processo para visualizar a ficha de consulta</p>
+                  <p class="text-xs text-gray-400">Exibe metadados públicos, relator designado e histórico cronológico de movimentações.</p>
+                </div>
+
+                <div id="publicCaseSheet" class="hidden space-y-4">
+                  <div class="pb-4 border-b border-white/10">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span id="pubSheetNumber" class="font-mono-code text-xs px-2.5 py-0.5 rounded bg-blue-950 text-blue-200 border border-blue-700/40">—</span>
+                      <span id="pubSheetStatus" class="status-pill bg-amber-500/15 text-amber-300 border-amber-500/30">—</span>
+                    </div>
+                    <h4 id="pubSheetTitle" class="text-base font-bold text-white mt-2">—</h4>
+                    <p id="pubSheetMeta" class="text-xs text-gray-400 mt-1">—</p>
+                    <p id="pubSheetSummary" class="text-xs text-gray-300 mt-3 leading-relaxed bg-slate-950/50 p-3 rounded-lg border border-white/5">—</p>
+                  </div>
+
+                  <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                      <h5 class="text-xs font-bold uppercase tracking-wider text-gray-300">Últimas Movimentações</h5>
+                      <button id="btnJumpToFullCase" type="button" class="text-xs text-amber-300 hover:underline flex items-center gap-1">
+                        Abrir Autos Completos
+                        <i data-lucide="arrow-up-right" class="w-3.5 h-3.5"></i>
+                      </button>
+                    </div>
+                    <div id="pubSheetMovements" class="space-y-2 max-h-64 overflow-y-auto pr-1"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- =============================================================== -->
+          <!-- SUB-MÓDULO B: ACERVO (MODELOS / LEGISLAÇÃO / JURISPRUDÊNCIA)    -->
+          <!-- =============================================================== -->
+          <div id="libView-acervo" class="hidden space-y-5">
+            <!-- Formulário de Cadastro / Edição no Acervo -->
+            <div id="libEditorPanel" class="hidden portal-card p-6 border-amber-500/30">
+              <div class="flex items-center justify-between pb-3 mb-4 border-b border-white/10">
+                <h3 id="libEditorTitle" class="text-sm font-bold text-white flex items-center gap-2">
+                  <i data-lucide="file-plus" class="w-4 h-4 text-amber-400"></i>
+                  Cadastrar Item no Acervo
+                </h3>
+                <button id="btnCloseLibEditor" type="button" class="text-gray-400 hover:text-white p-1">
+                  <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <form id="libItemForm" class="space-y-4">
+                <input id="libEditId" type="hidden" />
+                <input id="libEditKind" type="hidden" />
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div class="sm:col-span-2">
+                    <label for="libItemTitle" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                      Título / Ementa / Identificação *
+                    </label>
+                    <input id="libItemTitle" type="text" required placeholder="Ex.: Petição de Liberdade Provisória / Lei nº 12.850 / Súmula Vinculante..." class="portal-input !text-xs" />
+                  </div>
+
+                  <div>
+                    <label for="libItemOrigin" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                      Origem do Registro *
+                    </label>
+                    <select id="libItemOrigin" required class="portal-input !text-xs">
+                      <option value="oficial">Fonte Oficial / Legislação Vigente</option>
+                      <option value="interno">Registro Interno do Portal / RP</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div>
+                    <label for="libItemCategory" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                      Área / Ramo do Direito *
+                    </label>
+                    <input id="libItemCategory" type="text" required placeholder="Ex.: Direito Penal, Processo Civil, Constitucional..." class="portal-input !text-xs" />
+                  </div>
+
+                  <div>
+                    <label for="libItemReference" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                      Número / Referência / Órgão
+                    </label>
+                    <input id="libItemReference" type="text" placeholder="Ex.: Art. 312 CPP / STF - HC 123.456" class="portal-input !text-xs" />
+                  </div>
+
+                  <div>
+                    <label for="libItemTags" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                      Palavras-chave (separadas por vírgula)
+                    </label>
+                    <input id="libItemTags" type="text" placeholder="prisão preventiva, nulidade, busca e apreensão" class="portal-input !text-xs" />
+                  </div>
                 </div>
 
                 <div>
-                  <label for="newCaseRapporteur" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
-                    Juiz Relator (Opcional)
+                  <label for="libItemContent" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                    Texto Integral / Minuta / Dispositivo Legal *
                   </label>
-                  <select id="newCaseRapporteur" class="portal-input !text-xs">
-                    <option value="">-- Sem relator definido --</option>
-                  </select>
+                  <textarea id="libItemContent" rows="7" required placeholder="Insira o texto completo do modelo editável, dispositivo de lei ou acórdão..." class="portal-input !text-xs font-mono-code"></textarea>
                 </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                  <button id="btnCancelLibEditor" type="button" class="px-4 py-2 rounded-lg text-xs font-medium text-gray-300 hover:bg-white/5 border border-white/10">
+                    Cancelar
+                  </button>
+                  <button id="btnSubmitLibItem" type="submit" class="btn-primary !text-xs flex items-center gap-1.5">
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    Salvar no Acervo
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <!-- Barra de Busca Dinâmica e Filtro de Origem -->
+            <div class="portal-card p-5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input id="libSearchInput" type="text" placeholder="Buscar por título, artigo, ementa, palavra-chave ou conteúdo..." class="portal-input !pl-9 !py-2 !text-xs" />
               </div>
 
-              <div>
-                <label for="newCaseSummary" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
-                  Síntese / Ementa Inicial
-                </label>
-                <textarea id="newCaseSummary" rows="3" placeholder="Resumo objetivo dos fatos, objeto da demanda ou finalidade da investigação..." class="portal-input"></textarea>
-              </div>
-
-              <div class="flex justify-end gap-2 pt-2">
-                <button id="btnCancelNewCase" type="button" class="px-4 py-2 rounded-lg text-xs font-medium text-gray-300 hover:bg-white/5 border border-white/10">
-                  Cancelar
-                </button>
-                <button id="btnSubmitNewCase" type="submit" class="btn-primary !text-xs flex items-center gap-1.5">
-                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-                  Registrar Processo nos Autos
-                </button>
-              </div>
-            </form>
-          </div>
-
-          <!-- Grade Principal: Lista de Processos (Esquerda) + Detalhes dos Autos (Direita) -->
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <!-- Lista de Processos Acessíveis -->
-            <div class="lg:col-span-4 portal-card p-4 space-y-3">
-              <div class="flex items-center justify-between pb-2 border-b border-white/10">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-gray-300">Processos Vinculados</h3>
-                <span id="casesListCounter" class="text-[11px] font-mono-code text-amber-300">0 autos</span>
-              </div>
-              <div id="casesListContainer" class="space-y-2 max-h-[68vh] overflow-y-auto pr-1">
-                <p class="text-xs text-gray-400 py-6 text-center">Carregando processos...</p>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="libOriginFilter" class="portal-input !py-2 !text-xs !w-52">
+                  <option value="ALL">Todas as Origens</option>
+                  <option value="oficial">Fontes Oficiais</option>
+                  <option value="interno">Registros Internos do Portal</option>
+                </select>
+                <span id="libResultsCounter" class="text-[11px] font-mono-code text-amber-300 px-2">0 itens</span>
               </div>
             </div>
 
-            <!-- Painel de Detalhes do Processo Selecionado -->
-            <div class="lg:col-span-8 portal-card p-6 min-h-[420px]">
-              <div id="caseEmptySelection" class="py-16 text-center space-y-3">
-                <i data-lucide="scale" class="w-10 h-10 text-gray-500 mx-auto"></i>
-                <h4 class="text-sm font-semibold text-gray-200">Nenhum processo selecionado</h4>
-                <p class="text-xs text-gray-400 max-w-md mx-auto">
-                  Selecione um processo na coluna ao lado para gerenciar participantes por polo, acompanhar movimentações ou juntar peças com controle de sigilo.
-                </p>
+            <!-- Grade de Cards do Acervo -->
+            <div id="libItemsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+          </div>
+
+          <!-- Modal de Leitura / Cópia Rápida do Item do Acervo -->
+          <div id="libReaderModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+            <div class="portal-card max-w-3xl w-full p-6 space-y-4 max-h-[88vh] flex flex-col">
+              <div class="flex items-start justify-between gap-3 pb-3 border-b border-white/10">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span id="readerOriginBadge" class="status-pill">—</span>
+                    <span id="readerCategoryBadge" class="text-xs px-2 py-0.5 rounded bg-white/5 text-gray-300 border border-white/10">—</span>
+                    <span id="readerRefBadge" class="font-mono-code text-xs text-amber-300">—</span>
+                  </div>
+                  <h3 id="readerTitle" class="text-lg font-bold text-white mt-2">—</h3>
+                </div>
+                <button id="btnCloseReaderModal" type="button" class="text-gray-400 hover:text-white p-1">
+                  <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
               </div>
 
-              <div id="caseDetailWorkspace" class="hidden space-y-5">
-                <!-- Cabeçalho do Processo -->
-                <div class="pb-4 border-b border-white/10 space-y-3">
-                  <div class="flex flex-wrap items-start justify-between gap-3">
-                    <div>
-                      <div class="flex flex-wrap items-center gap-2">
-                        <span id="detCaseNumber" class="font-mono-code text-xs px-2.5 py-0.5 rounded bg-blue-950 text-blue-200 border border-blue-700/40">—</span>
-                        <span id="detCaseCategory" class="text-xs px-2.5 py-0.5 rounded bg-white/5 text-gray-300 border border-white/10">—</span>
-                        <span id="detCaseStatusBadge" class="status-pill bg-amber-500/15 text-amber-300 border-amber-500/30">—</span>
-                      </div>
-                      <h3 id="detCaseTitle" class="text-lg font-bold text-white mt-2">—</h3>
-                    </div>
+              <div class="flex-1 overflow-y-auto bg-slate-950/75 border border-white/10 rounded-lg p-4">
+                <pre id="readerContent" class="whitespace-pre-wrap text-xs text-gray-200 font-mono-code leading-relaxed"></pre>
+              </div>
 
-                    <!-- Alteração rápida de Situação e Relator (para criador/relator/líder) -->
-                    <div id="detCaseManageBar" class="flex flex-wrap items-center gap-2">
-                      <select id="detCaseStatusSelect" aria-label="Alterar situação do processo" class="portal-input !py-1.5 !px-2.5 !text-xs !w-48">
-                        <option value="Em andamento">Em andamento</option>
-                        <option value="Aguardando manifestação">Aguardando manifestação</option>
-                        <option value="Concluso para decisão">Concluso para decisão</option>
-                        <option value="Suspenso">Suspenso</option>
-                        <option value="Arquivado">Arquivado</option>
-                        <option value="Julgado">Julgado</option>
-                      </select>
-                      <button id="btnUpdateCaseStatus" type="button" class="btn-primary !py-1.5 !px-3 !text-xs">
-                        Atualizar Situação
-                      </button>
-                    </div>
-                  </div>
-
-                  <p id="detCaseSummary" class="text-xs text-gray-300 leading-relaxed">—</p>
-
-                  <div class="flex flex-wrap items-center gap-4 text-[11px] text-gray-400 pt-1">
-                    <span><strong>Relator:</strong> <span id="detCaseRapporteur" class="text-gray-200">Não designado</span></span>
-                    <span><strong>Instaurado por:</strong> <span id="detCaseCreator" class="text-gray-200">—</span></span>
-                    <span><strong>Abertura:</strong> <span id="detCaseCreatedAt" class="text-gray-200">—</span></span>
-                  </div>
-                </div>
-
-                <!-- Abas Internas dos Autos -->
-                <div class="flex border-b border-white/10 gap-2 overflow-x-auto">
-                  <button type="button" data-case-tab="filings" class="subtab-btn active">
-                    Autos e Peças (<span id="tabFilingsCount">0</span>)
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+                <span id="readerFooterMeta" class="text-[11px] text-gray-400">—</span>
+                <div class="flex items-center gap-2">
+                  <button id="btnUseInFiling" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-blue-950 hover:bg-blue-900 text-blue-200 border border-blue-700/40 flex items-center gap-1.5">
+                    <i data-lucide="file-input" class="w-3.5 h-3.5"></i>
+                    Usar em Nova Peça Processual
                   </button>
-                  <button type="button" data-case-tab="movements" class="subtab-btn">
-                    Movimentações (<span id="tabMovementsCount">0</span>)
+                  <button id="btnCopyReaderText" type="button" class="btn-accent !py-1.5 !px-3.5 !text-xs flex items-center gap-1.5">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                    Copiar Texto
                   </button>
-                  <button type="button" data-case-tab="participants" class="subtab-btn">
-                    Partes e Participantes (<span id="tabParticipantsCount">0</span>)
-                  </button>
-                </div>
-
-                <!-- ABA 1: PEÇAS PROCESSUAIS / AUTOS -->
-                <div id="caseTab-filings" class="space-y-5">
-                  <!-- Formulário de Juntada de Nova Peça -->
-                  <form id="addFilingForm" class="p-4 rounded-xl bg-slate-950/60 border border-white/10 space-y-3">
-                    <div class="flex items-center justify-between">
-                      <h4 class="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
-                        <i data-lucide="file-signature" class="w-4 h-4"></i>
-                        Juntar Nova Peça / Documento aos Autos
-                      </h4>
-                      <span class="text-[11px] text-gray-400">Registra movimentação automática</span>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div>
-                        <label class="block text-[11px] text-gray-300 mb-1">Tipo de Peça *</label>
-                        <select id="filingType" required class="portal-input !py-1.5 !text-xs">
-                          <option value="Petição Inicial">Petição Inicial</option>
-                          <option value="Denúncia / Queixa">Denúncia / Queixa</option>
-                          <option value="Contestação / Defesa">Contestação / Defesa</option>
-                          <option value="Manifestação / Parecer">Manifestação / Parecer</option>
-                          <option value="Relatório de Investigação">Relatório de Investigação</option>
-                          <option value="Decisão / Despacho">Decisão / Despacho</option>
-                          <option value="Sentença">Sentença</option>
-                          <option value="Prova Documental">Prova Documental</option>
-                        </select>
-                      </div>
-
-                      <div>
-                        <label class="block text-[11px] text-gray-300 mb-1">Título da Peça *</label>
-                        <input id="filingTitle" type="text" required placeholder="Ex.: Pedido de Diligência Complementar" class="portal-input !py-1.5 !text-xs" />
-                      </div>
-
-                      <div>
-                        <label class="block text-[11px] text-gray-300 mb-1">Visibilidade (RLS no Banco) *</label>
-                        <select id="filingVisibility" required class="portal-input !py-1.5 !text-xs">
-                          <option value="all_parties">Todas as partes do processo</option>
-                          <option value="my_party_only">Somente minha parte (mesmo polo)</option>
-                          <option value="rapporteur_and_me">Somente relator e eu (sigilo restrito)</option>
-                        </select>
-                      </div>
-                    </div>
-
-                    <div>
-                      <label class="block text-[11px] text-gray-300 mb-1">Teor da Peça / Fundamentação</label>
-                      <textarea id="filingContent" rows="3" placeholder="Redija o texto da petição, decisão, despacho ou relatório..." class="portal-input !text-xs"></textarea>
-                    </div>
-
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
-                      <div class="flex items-center gap-2">
-                        <input id="filingAttachment" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.txt" class="text-xs text-gray-300 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-white/10 file:text-white hover:file:bg-white/20" />
-                        <span class="text-[10px] text-gray-400">PDF, Imagem ou TXT (máx. 25 MB)</span>
-                      </div>
-                      <button id="btnSubmitFiling" type="submit" class="btn-accent !py-1.5 !px-4 !text-xs flex items-center gap-1.5 shrink-0">
-                        <i data-lucide="upload-cloud" class="w-3.5 h-3.5"></i>
-                        Protocolar Peça
-                      </button>
-                    </div>
-                  </form>
-
-                  <!-- Lista de Peças Visíveis para o Usuário Atual -->
-                  <div id="caseFilingsList" class="space-y-3"></div>
-                </div>
-
-                <!-- ABA 2: MOVIMENTAÇÕES PROCESSUAIS -->
-                <div id="caseTab-movements" class="hidden space-y-4">
-                  <form id="addMovementForm" class="p-4 rounded-xl bg-slate-950/60 border border-white/10 space-y-3">
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-blue-300">Lançar Movimentação / Certidão</h4>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <select id="movementType" class="portal-input !py-1.5 !text-xs">
-                        <option value="Despacho de Expediente">Despacho de Expediente</option>
-                        <option value="Intimação de Parte">Intimação de Parte</option>
-                        <option value="Conclusão ao Relator">Conclusão ao Relator</option>
-                        <option value="Cumprimento de Diligência">Cumprimento de Diligência</option>
-                        <option value="Certidão Cartorária">Certidão Cartorária</option>
-                      </select>
-                      <input id="movementDesc" type="text" required placeholder="Descreva o ato praticado nos autos..." class="portal-input !py-1.5 !text-xs sm:col-span-2" />
-                    </div>
-                    <div class="flex justify-end">
-                      <button type="submit" class="btn-primary !py-1.5 !px-4 !text-xs">Registrar Movimentação</button>
-                    </div>
-                  </form>
-
-                  <div id="caseMovementsList" class="space-y-2.5"></div>
-                </div>
-
-                <!-- ABA 3: PARTICIPANTES E POLOS -->
-                <div id="caseTab-participants" class="hidden space-y-4">
-                  <form id="addParticipantForm" class="p-4 rounded-xl bg-slate-950/60 border border-white/10 space-y-3">
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-300">Vincular Parte / Membro ao Processo</h4>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <div>
-                        <label class="block text-[11px] text-gray-300 mb-1">Usuário (@usuario) *</label>
-                        <select id="participantUserSelect" required class="portal-input !py-1.5 !text-xs">
-                          <option value="">Selecione um membro...</option>
-                        </select>
-                      </div>
-                      <div>
-                        <label class="block text-[11px] text-gray-300 mb-1">Função nos Autos *</label>
-                        <input id="participantPartyRole" type="text" required placeholder="Ex.: Autor, Réu, Advogado de Defesa, Perito" class="portal-input !py-1.5 !text-xs" />
-                      </div>
-                      <div>
-                        <label class="block text-[11px] text-gray-300 mb-1">Polo (Define Visibilidade "Minha Parte") *</label>
-                        <select id="participantSide" required class="portal-input !py-1.5 !text-xs">
-                          <option value="autor">Polo Ativo (Autor / Acusação)</option>
-                          <option value="reu">Polo Passivo (Réu / Defesa)</option>
-                          <option value="mp">Ministério Público</option>
-                          <option value="relator">Juízo / Relatoria</option>
-                          <option value="neutro">Neutro / Perito / Auxiliar</option>
-                        </select>
-                      </div>
-                    </div>
-                    <div class="flex justify-end">
-                      <button type="submit" class="btn-accent !py-1.5 !px-4 !text-xs">Adicionar aos Autos</button>
-                    </div>
-                  </form>
-
-                  <div id="caseParticipantsList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
                 </div>
               </div>
             </div>
           </div>
         </section>"""
 
-assert old_sec_cases in src, "old_sec_cases not found"
-src = src.replace(old_sec_cases, new_sec_cases, 1)
+assert old_sec_library in src, "old_sec_library not found"
+src = src.replace(old_sec_library, new_sec_library, 1)
 
-# 3. Adicionar lógica JavaScript completa da Etapa 3 antes de INICIALIZAÇÃO DE EVENTOS
-stage3_js = """    // =========================================================================
-    // ETAPA 3: PROCESSOS, PARTICIPANTES, MOVIMENTAÇÕES E AUTOS (RLS)
+# 3. Adicionar lógica JavaScript completa da Etapa 4 antes de INICIALIZAÇÃO DE EVENTOS
+stage4_js = """    // =========================================================================
+    // ETAPA 4: CONSULTA PROCESSUAL, MODELOS, LEGISLAÇÃO E JURISPRUDÊNCIA
     // =========================================================================
-    let allProfilesCache = [];
-    let accessibleCasesCache = [];
-    let selectedCaseId = null;
+    let activeLibTab = "consulta";
+    let libraryItemsCache = [];
+    let selectedPublicCaseId = null;
+    let activeReaderItem = null;
 
-    const VISIBILITY_LABELS = {
-      all_parties: { label: "Todas as partes", cls: "bg-emerald-950/80 text-emerald-300 border-emerald-600/30" },
-      my_party_only: { label: "Somente minha parte", cls: "bg-amber-950/80 text-amber-300 border-amber-600/30" },
-      rapporteur_and_me: { label: "Somente relator e eu", cls: "bg-red-950/80 text-red-300 border-red-600/30" }
+    const LIB_KIND_META = {
+      modelos: {
+        dbType: "modelo",
+        singular: "Modelo Jurídico",
+        btnLabel: "Novo Modelo",
+        canCreateRoles: ["Advogado", "Promotor", "Juiz", "Agente"]
+      },
+      legislacao: {
+        dbType: "legislacao",
+        singular: "Diploma Legal",
+        btnLabel: "Nova Lei / Norma",
+        canCreateRoles: ["Juiz", "Promotor"]
+      },
+      jurisprudencia: {
+        dbType: "jurisprudencia",
+        singular: "Precedente / Jurisprudência",
+        btnLabel: "Nova Jurisprudência",
+        canCreateRoles: ["Juiz", "Promotor", "Advogado"]
+      }
     };
 
-    const SIDE_LABELS = {
-      autor: "Polo Ativo (Autor)",
-      reu: "Polo Passivo (Réu)",
-      mp: "Ministério Público",
-      relator: "Juízo / Relatoria",
-      neutro: "Neutro / Auxiliar"
-    };
+    // Acervo inicial de referência caso a tabela legal_library ainda esteja vazia
+    const BUILTIN_SEED_LIBRARY = [
+      {
+        id: "seed-mod-1",
+        item_type: "modelo",
+        origin: "oficial",
+        category: "Processo Penal",
+        reference_code: "Modelo Padrão — Art. 316 CPP",
+        title: "Pedido de Revogação de Prisão Preventiva / Liberdade Provisória",
+        tags: ["liberdade provisória", "prisão preventiva", "cautelar"],
+        content_text: `EXCELENTÍSSIMO(A) SENHOR(A) DOUTOR(A) JUIZ(A) DE DIREITO DA ___ VARA CRIMINAL\n\nProcesso nº: [NÚMERO DOS AUTOS]\n\n[NOME DO REQUERENTE], já devidamente qualificado nos autos do processo em epígrafe, vem, respeitosamente, à presença de Vossa Excelência, por meio de seu advogado infra-assinado, requerer a REVOGAÇÃO DA PRISÃO PREVENTIVA, com fulcro no art. 316 do Código de Processo Penal, pelos fatos e fundamentos a seguir expostos:\n\n1. DA AUSÊNCIA DOS REQUISITOS DO ART. 312 DO CPP\nNão subsistem elementos concretos que demonstrem perigo gerado pelo estado de liberdade do imputado...\n\n2. DOS PEDIDOS\nDiante do exposto, requer a revogação da custódia cautelar ou, subsidiariamente, a aplicação de medidas cautelares diversas da prisão (art. 319 do CPP).\n\nTermos em que,\nPede deferimento.\n[Local e Data]\n[Advogado / OAB]`,
+        created_at: new Date().toISOString(),
+        is_builtin: true
+      },
+      {
+        id: "seed-leg-1",
+        item_type: "legislacao",
+        origin: "oficial",
+        category: "Direito Processual Penal",
+        reference_code: "Decreto-Lei nº 3.689/1941 (CPP)",
+        title: "Código de Processo Penal — Das Provas e das Medidas Cautelares (Arts. 155 a 319)",
+        tags: ["cpp", "provas", "prisão", "cautelares"],
+        content_text: `Art. 155. O juiz formará sua convicção pela livre apreciação da prova produzida em contraditório judicial, não podendo fundamentar sua decisão exclusivamente nos elementos informativos colhidos na investigação, ressalvadas as provas cautelares, não repetíveis e antecipadas.\n\nArt. 312. A prisão preventiva poderá ser decretada como garantia da ordem pública, da ordem econômica, por conveniência da instrução criminal ou para assegurar a aplicação da lei penal, quando houver prova da existência do crime e indício suficiente de autoria e de perigo gerado pelo estado de liberdade do imputado.`,
+        created_at: new Date().toISOString(),
+        is_builtin: true
+      },
+      {
+        id: "seed-jur-1",
+        item_type: "jurisprudencia",
+        origin: "oficial",
+        category: "Direito Constitucional e Penal",
+        reference_code: "STF — Tema 280 / Repercussão Geral",
+        title: "Inviolabilidade de Domicílio e Fundadas Razões para Ingresso sem Mandado",
+        tags: ["busca e apreensão", "domicílio", "nulidade", "flagrante"],
+        content_text: `EMENTA: A entrada forçada em domicílio sem mandado judicial só é lícita, mesmo em período noturno, quando amparada em fundadas razões, devidamente justificadas a posteriori, que indiquem que dentro da casa ocorre situação de flagrante delito, sob pena de responsabilidade disciplinar, civil e penal do agente ou da autoridade e de nulidade dos atos praticados.`,
+        created_at: new Date().toISOString(),
+        is_builtin: true
+      }
+    ];
 
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;")
-        .replace(/'/g, "&#39;");
+    function canManageLibraryKind(tabKey) {
+      if (!currentProfile) return false;
+      if (currentProfile.is_supreme_admin || currentProfile.is_leader) return true;
+      const meta = LIB_KIND_META[tabKey];
+      return meta ? meta.canCreateRoles.includes(currentProfile.role) : false;
     }
 
-    function generateAutoCaseNumber() {
-      const year = new Date().getFullYear();
-      const seq = String(Math.floor(1000000 + Math.random() * 9000000));
-      const dv = String(Math.floor(10 + Math.random() * 89));
-      return `${seq}-${dv}.${year}.8.00.0001`;
-    }
+    function switchLibraryTab(tabKey) {
+      activeLibTab = tabKey;
 
-    async function loadProfilesDirectory() {
-      if (!supabaseClient) return;
-      const { data, error } = await supabaseClient
-        .from("profiles")
-        .select("id, full_name, username, role, is_banned")
-        .eq("is_banned", false)
-        .order("full_name", { ascending: true });
-
-      if (!error && data) {
-        allProfilesCache = data;
-        populateProfileSelectors();
-      }
-    }
-
-    function populateProfileSelectors() {
-      const rapSelect = document.getElementById("newCaseRapporteur");
-      const partSelect = document.getElementById("participantUserSelect");
-
-      if (rapSelect) {
-        const judges = allProfilesCache.filter(p => p.role === "Juiz");
-        const others = allProfilesCache.filter(p => p.role !== "Juiz");
-        rapSelect.innerHTML = `<option value="">-- Sem relator definido --</option>` +
-          (judges.length ? `<optgroup label="Magistrados (Juízes)">` + judges.map(p => `<option value="${p.id}">${escapeHtml(p.full_name)} (@${escapeHtml(p.username)})</option>`).join("") + `</optgroup>` : "") +
-          (others.length ? `<optgroup label="Demais Membros">` + others.map(p => `<option value="${p.id}">${escapeHtml(p.full_name)} (@${escapeHtml(p.username)}) — ${escapeHtml(p.role)}</option>`).join("") + `</optgroup>` : "");
-      }
-
-      if (partSelect) {
-        partSelect.innerHTML = `<option value="">Selecione um membro...</option>` +
-          allProfilesCache.map(p => `<option value="${p.id}">${escapeHtml(p.full_name)} (@${escapeHtml(p.username)}) — ${escapeHtml(p.role)}</option>`).join("");
-      }
-    }
-
-    async function loadCasesModule() {
-      if (!supabaseClient || !currentProfile) return;
-      await loadProfilesDirectory();
-
-      const { data, error } = await supabaseClient
-        .from("judicial_cases")
-        .select("*")
-        .order("updated_at", { ascending: false });
-
-      if (error) {
-        showToast("Erro ao carregar processos: " + error.message, "error");
-        return;
-      }
-
-      accessibleCasesCache = data || [];
-      document.getElementById("navCasesCount").textContent = accessibleCasesCache.length;
-      renderCasesList();
-
-      if (selectedCaseId && accessibleCasesCache.some(c => c.id === selectedCaseId)) {
-        await openCaseDetail(selectedCaseId);
-      } else if (accessibleCasesCache.length > 0 && !selectedCaseId) {
-        await openCaseDetail(accessibleCasesCache[0].id);
-      } else if (accessibleCasesCache.length === 0) {
-        selectedCaseId = null;
-        document.getElementById("caseEmptySelection").classList.remove("hidden");
-        document.getElementById("caseDetailWorkspace").classList.add("hidden");
-      }
-    }
-
-    function renderCasesList() {
-      const container = document.getElementById("casesListContainer");
-      const query = (document.getElementById("caseSearchInput")?.value || "").toLowerCase().trim();
-      const statusFilter = document.getElementById("caseStatusFilter")?.value || "ALL";
-
-      const filtered = accessibleCasesCache.filter(c => {
-        const matchesStatus = statusFilter === "ALL" || c.status === statusFilter;
-        const catLabel = c.category === "Outro" && c.category_custom ? c.category_custom : c.category;
-        const matchesQuery = !query ||
-          c.case_number.toLowerCase().includes(query) ||
-          c.title.toLowerCase().includes(query) ||
-          catLabel.toLowerCase().includes(query);
-        return matchesStatus && matchesQuery;
+      document.querySelectorAll(".lib-tab-btn").forEach(btn => {
+        const isActive = btn.dataset.libTab === tabKey;
+        btn.classList.toggle("bg-amber-500/20", isActive);
+        btn.classList.toggle("text-amber-200", isActive);
+        btn.classList.toggle("border-amber-500/40", isActive);
+        btn.classList.toggle("bg-white/5", !isActive);
+        btn.classList.toggle("text-gray-300", !isActive);
+        btn.classList.toggle("border-white/10", !isActive);
       });
 
-      document.getElementById("casesListCounter").textContent = `${filtered.length} autos`;
+      const isConsulta = tabKey === "consulta";
+      document.getElementById("libView-consulta").classList.toggle("hidden", !isConsulta);
+      document.getElementById("libView-acervo").classList.toggle("hidden", isConsulta);
+      document.getElementById("libEditorPanel").classList.add("hidden");
 
-      if (filtered.length === 0) {
-        container.innerHTML = `<p class="text-xs text-gray-400 py-6 text-center">Nenhum processo encontrado com os filtros atuais.</p>`;
+      const newBtn = document.getElementById("btnToggleNewLibItem");
+      if (!isConsulta && canManageLibraryKind(tabKey)) {
+        newBtn.classList.remove("hidden");
+        document.getElementById("btnNewLibItemLabel").textContent = LIB_KIND_META[tabKey].btnLabel;
+      } else {
+        newBtn.classList.add("hidden");
+      }
+
+      if (isConsulta) {
+        renderPublicCasesConsultation();
+      } else {
+        renderLibraryGrid();
+      }
+    }
+
+    async function loadLibraryModule() {
+      if (!supabaseClient || !currentProfile) return;
+
+      if (accessibleCasesCache.length === 0) {
+        await loadCasesModule();
+      }
+
+      const { data, error } = await supabaseClient
+        .from("legal_library")
+        .select("*")
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        // Caso a tabela ainda não tenha sido criada no SQL Editor, mantém o acervo de referência sem travar a UI
+        console.warn("Aviso ao consultar legal_library:", error.message);
+        libraryItemsCache = [...BUILTIN_SEED_LIBRARY];
+      } else {
+        libraryItemsCache = [...(data || []), ...BUILTIN_SEED_LIBRARY];
+      }
+
+      switchLibraryTab(activeLibTab);
+      lucide.createIcons();
+    }
+
+    function renderPublicCasesConsultation() {
+      const container = document.getElementById("publicCasesList");
+      const q = (document.getElementById("publicCaseSearchQuery")?.value || "").toLowerCase().trim();
+      const cat = document.getElementById("publicCaseCategoryFilter")?.value || "ALL";
+      const st = document.getElementById("publicCaseStatusFilter")?.value || "ALL";
+
+      const matches = accessibleCasesCache.filter(c => {
+        const okCat = cat === "ALL" || c.category === cat;
+        const okSt = st === "ALL" || c.status === st;
+        const okQ = !q ||
+          c.case_number.toLowerCase().includes(q) ||
+          c.title.toLowerCase().includes(q) ||
+          (c.summary || "").toLowerCase().includes(q);
+        return okCat && okSt && okQ;
+      });
+
+      document.getElementById("publicCasesCount").textContent = `${matches.length} registros`;
+
+      if (matches.length === 0) {
+        container.innerHTML = `<p class="text-xs text-gray-400 text-center py-8">Nenhum processo localizado para os critérios informados.</p>`;
         return;
       }
 
-      container.innerHTML = filtered.map(c => {
-        const isSelected = c.id === selectedCaseId;
-        const catDisplay = c.category === "Outro" && c.category_custom ? c.category_custom : c.category;
+      container.innerHTML = matches.map(c => {
+        const selected = c.id === selectedPublicCaseId;
+        const catLabel = c.category === "Outro" && c.category_custom ? c.category_custom : c.category;
         return `
-          <button type="button" data-open-case="${c.id}"
+          <button type="button" data-pub-case="${c.id}"
             class="w-full text-left p-3 rounded-lg border transition ${
-              isSelected
-                ? "bg-blue-950/50 border-amber-500/60 shadow-md"
+              selected
+                ? "bg-blue-950/50 border-amber-500/60"
                 : "bg-slate-950/50 border-white/10 hover:border-white/25"
             }">
             <div class="flex items-center justify-between gap-2">
-              <span class="font-mono-code text-[11px] text-amber-300 truncate">${escapeHtml(c.case_number)}</span>
-              <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-gray-200 shrink-0">${escapeHtml(c.status)}</span>
+              <span class="font-mono-code text-[11px] text-amber-300">${escapeHtml(c.case_number)}</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-gray-200">${escapeHtml(c.status)}</span>
             </div>
-            <p class="text-xs font-semibold text-white mt-1 line-clamp-2">${escapeHtml(c.title)}</p>
-            <p class="text-[11px] text-gray-400 mt-1 truncate">${escapeHtml(catDisplay)}</p>
+            <p class="text-xs font-semibold text-white mt-1 line-clamp-1">${escapeHtml(c.title)}</p>
+            <p class="text-[11px] text-gray-400 mt-0.5">${escapeHtml(catLabel)}</p>
           </button>
         `;
       }).join("");
 
-      container.querySelectorAll("[data-open-case]").forEach(btn => {
-        btn.addEventListener("click", () => openCaseDetail(btn.dataset.openCase));
+      container.querySelectorAll("[data-pub-case]").forEach(btn => {
+        btn.addEventListener("click", () => openPublicCaseSheet(btn.dataset.pubCase));
       });
     }
 
-    function switchCaseSubtab(tabName) {
-      document.querySelectorAll(".subtab-btn").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.caseTab === tabName);
-      });
-      ["filings", "movements", "participants"].forEach(t => {
-        document.getElementById(`caseTab-${t}`).classList.toggle("hidden", t !== tabName);
-      });
-    }
+    async function openPublicCaseSheet(caseId) {
+      selectedPublicCaseId = caseId;
+      renderPublicCasesConsultation();
 
-    async function openCaseDetail(caseId) {
-      selectedCaseId = caseId;
-      renderCasesList();
+      const c = accessibleCasesCache.find(item => item.id === caseId);
+      if (!c) return;
 
-      const caseObj = accessibleCasesCache.find(c => c.id === caseId);
-      if (!caseObj) return;
+      document.getElementById("publicCaseEmpty").classList.add("hidden");
+      document.getElementById("publicCaseSheet").classList.remove("hidden");
 
-      document.getElementById("caseEmptySelection").classList.add("hidden");
-      document.getElementById("caseDetailWorkspace").classList.remove("hidden");
+      const rap = allProfilesCache.find(p => p.id === c.rapporteur_id);
+      const catLabel = c.category === "Outro" && c.category_custom ? `Outro (${c.category_custom})` : c.category;
 
-      const catDisplay = caseObj.category === "Outro" && caseObj.category_custom
-        ? `Outro: ${caseObj.category_custom}`
-        : caseObj.category;
+      document.getElementById("pubSheetNumber").textContent = c.case_number;
+      document.getElementById("pubSheetStatus").textContent = c.status;
+      document.getElementById("pubSheetTitle").textContent = c.title;
+      document.getElementById("pubSheetMeta").textContent =
+        `Classe: ${catLabel} • Relator: ${rap ? `${rap.full_name} (@${rap.username})` : "Não designado"} • Autuado em ${new Date(c.created_at).toLocaleDateString("pt-BR")}`;
+      document.getElementById("pubSheetSummary").textContent = c.summary || "Sem ementa pública cadastrada.";
 
-      const creator = allProfilesCache.find(p => p.id === caseObj.created_by);
-      const rapporteur = allProfilesCache.find(p => p.id === caseObj.rapporteur_id);
+      const movList = document.getElementById("pubSheetMovements");
+      const { data: movs } = await supabaseClient
+        .from("case_movements")
+        .select("*")
+        .eq("case_id", caseId)
+        .order("occurred_at", { ascending: false })
+        .limit(15);
 
-      document.getElementById("detCaseNumber").textContent = caseObj.case_number;
-      document.getElementById("detCaseCategory").textContent = catDisplay;
-      document.getElementById("detCaseStatusBadge").textContent = caseObj.status;
-      document.getElementById("detCaseStatusSelect").value = caseObj.status;
-      document.getElementById("detCaseTitle").textContent = caseObj.title;
-      document.getElementById("detCaseSummary").textContent = caseObj.summary || "Sem ementa descritiva informada.";
-      document.getElementById("detCaseRapporteur").textContent = rapporteur
-        ? `${rapporteur.full_name} (@${rapporteur.username})`
-        : "Não designado";
-      document.getElementById("detCaseCreator").textContent = creator
-        ? `${creator.full_name} (@${creator.username})`
-        : "Membro do Portal";
-      document.getElementById("detCaseCreatedAt").textContent = new Date(caseObj.created_at).toLocaleString("pt-BR");
-
-      const canManage = caseObj.created_by === currentProfile.id ||
-        caseObj.rapporteur_id === currentProfile.id ||
-        currentProfile.is_leader ||
-        currentProfile.is_supreme_admin;
-      document.getElementById("detCaseManageBar").classList.toggle("hidden", !canManage);
-
-      await Promise.all([
-        loadCaseFilings(caseId),
-        loadCaseMovements(caseId),
-        loadCaseParticipants(caseId, canManage)
-      ]);
+      if (!movs || movs.length === 0) {
+        movList.innerHTML = `<p class="text-xs text-gray-400 py-3">Sem movimentações registradas.</p>`;
+      } else {
+        movList.innerHTML = movs.map(m => `
+          <div class="p-2.5 rounded bg-slate-950/60 border border-white/10 flex items-start justify-between gap-2">
+            <div>
+              <span class="text-[11px] font-semibold text-amber-300">${escapeHtml(m.movement_type)}</span>
+              <p class="text-xs text-gray-200">${escapeHtml(m.description)}</p>
+            </div>
+            <span class="font-mono-code text-[10px] text-gray-400 shrink-0">${new Date(m.occurred_at).toLocaleDateString("pt-BR")}</span>
+          </div>
+        `).join("");
+      }
       lucide.createIcons();
     }
 
-    async function loadCaseFilings(caseId) {
-      const container = document.getElementById("caseFilingsList");
-      const { data, error } = await supabaseClient
-        .from("case_filings")
-        .select("*")
-        .eq("case_id", caseId)
-        .order("created_at", { ascending: false });
+    function renderLibraryGrid() {
+      const grid = document.getElementById("libItemsGrid");
+      const meta = LIB_KIND_META[activeLibTab];
+      if (!meta) return;
 
-      if (error) {
-        container.innerHTML = `<p class="text-xs text-red-300">Erro ao carregar peças: ${escapeHtml(error.message)}</p>`;
+      const query = (document.getElementById("libSearchInput")?.value || "").toLowerCase().trim();
+      const originFilter = document.getElementById("libOriginFilter")?.value || "ALL";
+
+      const filtered = libraryItemsCache.filter(item => {
+        if (item.item_type !== meta.dbType) return false;
+        if (originFilter !== "ALL" && item.origin !== originFilter) return false;
+        if (!query) return true;
+        const tagsStr = Array.isArray(item.tags) ? item.tags.join(" ") : (item.tags || "");
+        return (
+          item.title.toLowerCase().includes(query) ||
+          (item.category || "").toLowerCase().includes(query) ||
+          (item.reference_code || "").toLowerCase().includes(query) ||
+          (item.content_text || "").toLowerCase().includes(query) ||
+          tagsStr.toLowerCase().includes(query)
+        );
+      });
+
+      document.getElementById("libResultsCounter").textContent = `${filtered.length} itens`;
+
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="md:col-span-2 portal-card p-8 text-center text-xs text-gray-400">Nenhum registro encontrado nesta categoria com os filtros aplicados.</div>`;
         return;
       }
 
-      const filings = data || [];
-      document.getElementById("tabFilingsCount").textContent = filings.length;
+      grid.innerHTML = filtered.map(item => {
+        const isOficial = item.origin === "oficial";
+        const originBadge = isOficial
+          ? `<span class="status-pill bg-emerald-950/80 text-emerald-300 border-emerald-600/30">Fonte Oficial</span>`
+          : `<span class="status-pill bg-purple-950/80 text-purple-200 border-purple-500/30">Registro Interno</span>`;
+        const canEdit = !item.is_builtin && (
+          item.author_id === currentProfile.id ||
+          currentProfile.is_leader ||
+          currentProfile.is_supreme_admin
+        );
 
-      if (filings.length === 0) {
-        container.innerHTML = `<p class="text-xs text-gray-400 text-center py-6 border border-dashed border-white/10 rounded-lg">Nenhuma peça visível para o seu perfil nestes autos.</p>`;
-        return;
-      }
-
-      container.innerHTML = filings.map(f => {
-        const author = allProfilesCache.find(p => p.id === f.author_id);
-        const visMeta = VISIBILITY_LABELS[f.visibility] || VISIBILITY_LABELS.all_parties;
         return `
-          <article class="p-4 rounded-xl bg-white/[0.02] border border-white/10 space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex flex-wrap items-center gap-2">
-                <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-blue-950/90 text-blue-200 border border-blue-700/40">${escapeHtml(f.filing_type)}</span>
-                <h5 class="text-sm font-bold text-white">${escapeHtml(f.title)}</h5>
+          <article class="portal-card p-5 flex flex-col justify-between gap-4 border-white/10 hover:border-white/25 transition">
+            <div class="space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                ${originBadge}
+                <span class="font-mono-code text-[11px] text-amber-300 truncate">${escapeHtml(item.reference_code || item.category)}</span>
               </div>
-              <span class="status-pill ${visMeta.cls}">
-                <i data-lucide="eye" class="w-3 h-3"></i>
-                ${escapeHtml(visMeta.label)}
-              </span>
+              <h4 class="text-sm font-bold text-white leading-snug">${escapeHtml(item.title)}</h4>
+              <p class="text-[11px] text-blue-300 font-medium">${escapeHtml(item.category)}</p>
+              <p class="text-xs text-gray-400 line-clamp-3 leading-relaxed">${escapeHtml(item.content_text)}</p>
             </div>
 
-            ${f.content_text ? `<p class="text-xs text-gray-300 whitespace-pre-line leading-relaxed bg-slate-950/50 p-3 rounded-lg border border-white/5">${escapeHtml(f.content_text)}</p>` : ""}
+            <div class="pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+              <button type="button" data-read-lib="${escapeHtml(item.id)}" class="text-xs font-semibold text-amber-300 hover:underline flex items-center gap-1">
+                <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
+                Ler / Usar Texto
+              </button>
 
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] text-gray-400">
-              <span>
-                Protocolado por <strong class="text-gray-200">${escapeHtml(author?.full_name || "Membro")}</strong>
-                (@${escapeHtml(author?.username || "usuario")}) em ${new Date(f.created_at).toLocaleString("pt-BR")}
-              </span>
-              ${f.attachment_path ? `
-                <button type="button" data-download-filing="${escapeHtml(f.attachment_path)}" class="px-2.5 py-1 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 font-medium flex items-center gap-1.5">
-                  <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
-                  Abrir Anexo (${escapeHtml(f.attachment_name || "arquivo")})
-                </button>
+              ${canEdit ? `
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-edit-lib="${escapeHtml(item.id)}" title="Editar" class="p-1.5 rounded bg-white/5 hover:bg-white/10 text-gray-200">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button type="button" data-del-lib="${escapeHtml(item.id)}" title="Excluir" class="p-1.5 rounded bg-red-950/50 hover:bg-red-900/60 text-red-300">
+                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
               ` : ""}
             </div>
           </article>
         `;
       }).join("");
 
-      container.querySelectorAll("[data-download-filing]").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          const path = btn.dataset.downloadFiling;
-          const { data: signed, error: signErr } = await supabaseClient.storage
-            .from("case-filings")
-            .createSignedUrl(path, 600);
-          if (signErr || !signed?.signedUrl) {
-            showToast("Não foi possível gerar link seguro para o anexo.", "error");
-            return;
-          }
-          window.open(signed.signedUrl, "_blank", "noopener,noreferrer");
-        });
+      grid.querySelectorAll("[data-read-lib]").forEach(btn => {
+        btn.addEventListener("click", () => openLibReader(btn.dataset.readLib));
       });
-    }
-
-    async function loadCaseMovements(caseId) {
-      const container = document.getElementById("caseMovementsList");
-      const { data, error } = await supabaseClient
-        .from("case_movements")
-        .select("*")
-        .eq("case_id", caseId)
-        .order("occurred_at", { ascending: false });
-
-      if (error) {
-        container.innerHTML = `<p class="text-xs text-red-300">Erro ao carregar movimentações: ${escapeHtml(error.message)}</p>`;
-        return;
-      }
-
-      const movs = data || [];
-      document.getElementById("tabMovementsCount").textContent = movs.length;
-
-      if (movs.length === 0) {
-        container.innerHTML = `<p class="text-xs text-gray-400 text-center py-6">Nenhuma movimentação registrada.</p>`;
-        return;
-      }
-
-      container.innerHTML = movs.map(m => {
-        const author = allProfilesCache.find(p => p.id === m.author_id);
-        return `
-          <div class="p-3 rounded-lg bg-slate-950/50 border-l-2 border-amber-500 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <div>
-              <span class="text-[11px] font-bold uppercase tracking-wider text-amber-300">${escapeHtml(m.movement_type)}</span>
-              <p class="text-xs text-gray-200 mt-0.5">${escapeHtml(m.description)}</p>
-              <span class="text-[10px] text-gray-400">Por @${escapeHtml(author?.username || "sistema")}</span>
-            </div>
-            <span class="font-mono-code text-[11px] text-gray-400 shrink-0">${new Date(m.occurred_at).toLocaleString("pt-BR")}</span>
-          </div>
-        `;
-      }).join("");
-    }
-
-    async function loadCaseParticipants(caseId, canManage) {
-      const container = document.getElementById("caseParticipantsList");
-      const { data, error } = await supabaseClient
-        .from("case_participants")
-        .select("*")
-        .eq("case_id", caseId)
-        .order("created_at", { ascending: true });
-
-      if (error) {
-        container.innerHTML = `<p class="text-xs text-red-300">Erro ao carregar participantes: ${escapeHtml(error.message)}</p>`;
-        return;
-      }
-
-      const parts = data || [];
-      document.getElementById("tabParticipantsCount").textContent = parts.length;
-
-      if (parts.length === 0) {
-        container.innerHTML = `<p class="text-xs text-gray-400 text-center py-6 sm:col-span-2">Nenhuma parte vinculada formalmente além do criador/relator.</p>`;
-        return;
-      }
-
-      container.innerHTML = parts.map(pt => {
-        const user = allProfilesCache.find(p => p.id === pt.user_id);
-        return `
-          <div class="p-3 rounded-lg bg-slate-950/60 border border-white/10 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <p class="text-xs font-bold text-white truncate">${escapeHtml(user?.full_name || "Participante")}</p>
-              <p class="font-mono-code text-[11px] text-amber-300 truncate">@${escapeHtml(user?.username || "usuario")} • ${escapeHtml(user?.role || "")}</p>
-              <p class="text-[11px] text-gray-300 mt-1">${escapeHtml(pt.party_role)} <span class="text-gray-400">(${escapeHtml(SIDE_LABELS[pt.side] || pt.side)})</span></p>
-            </div>
-            ${canManage ? `
-              <button type="button" data-remove-part="${pt.id}" title="Remover participante" class="p-1.5 rounded text-red-300 hover:bg-red-950/60 border border-red-800/30 shrink-0">
-                <i data-lucide="user-minus" class="w-3.5 h-3.5"></i>
-              </button>
-            ` : ""}
-          </div>
-        `;
-      }).join("");
-
-      container.querySelectorAll("[data-remove-part]").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          const { error: delErr } = await supabaseClient
-            .from("case_participants")
-            .delete()
-            .eq("id", btn.dataset.removePart);
-          if (delErr) {
-            showToast("Erro ao remover participante: " + delErr.message, "error");
-            return;
-          }
-          showToast("Participante removido dos autos.", "info");
-          await openCaseDetail(selectedCaseId);
-        });
+      grid.querySelectorAll("[data-edit-lib]").forEach(btn => {
+        btn.addEventListener("click", () => openLibEditorForEdit(btn.dataset.editLib));
       });
+      grid.querySelectorAll("[data-del-lib]").forEach(btn => {
+        btn.addEventListener("click", () => deleteLibItem(btn.dataset.delLib));
+      });
+      lucide.createIcons();
     }
 
-    async function handleCreateCase(e) {
+    function openLibReader(itemId) {
+      const item = libraryItemsCache.find(i => i.id === itemId);
+      if (!item) return;
+      activeReaderItem = item;
+
+      const isOficial = item.origin === "oficial";
+      const badge = document.getElementById("readerOriginBadge");
+      badge.textContent = isOficial ? "Fonte Oficial" : "Registro Interno do Portal";
+      badge.className = isOficial
+        ? "status-pill bg-emerald-950/80 text-emerald-300 border-emerald-600/30"
+        : "status-pill bg-purple-950/80 text-purple-200 border-purple-500/30";
+
+      document.getElementById("readerCategoryBadge").textContent = item.category || "Geral";
+      document.getElementById("readerRefBadge").textContent = item.reference_code || "";
+      document.getElementById("readerTitle").textContent = item.title;
+      document.getElementById("readerContent").textContent = item.content_text;
+      document.getElementById("readerFooterMeta").textContent = item.is_builtin
+        ? "Acervo base institucional"
+        : `Publicado em ${new Date(item.created_at).toLocaleDateString("pt-BR")}`;
+
+      document.getElementById("libReaderModal").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    function openLibEditorForCreate() {
+      const meta = LIB_KIND_META[activeLibTab];
+      if (!meta) return;
+      document.getElementById("libItemForm").reset();
+      document.getElementById("libEditId").value = "";
+      document.getElementById("libEditKind").value = meta.dbType;
+      document.getElementById("libEditorTitle").textContent = `Cadastrar ${meta.singular}`;
+      document.getElementById("libEditorPanel").classList.remove("hidden");
+    }
+
+    function openLibEditorForEdit(itemId) {
+      const item = libraryItemsCache.find(i => i.id === itemId);
+      if (!item) return;
+      document.getElementById("libEditId").value = item.id;
+      document.getElementById("libEditKind").value = item.item_type;
+      document.getElementById("libItemTitle").value = item.title;
+      document.getElementById("libItemOrigin").value = item.origin || "oficial";
+      document.getElementById("libItemCategory").value = item.category || "";
+      document.getElementById("libItemReference").value = item.reference_code || "";
+      document.getElementById("libItemTags").value = Array.isArray(item.tags) ? item.tags.join(", ") : "";
+      document.getElementById("libItemContent").value = item.content_text || "";
+      document.getElementById("libEditorTitle").textContent = "Editar Registro do Acervo";
+      document.getElementById("libEditorPanel").classList.remove("hidden");
+    }
+
+    async function handleSaveLibItem(e) {
       e.preventDefault();
       if (!supabaseClient || !currentProfile) return;
 
-      const caseNumber = document.getElementById("newCaseNumber").value.trim();
-      const category = document.getElementById("newCaseCategory").value;
-      const categoryCustom = category === "Outro" ? document.getElementById("newCaseCategoryCustom").value.trim() : null;
-      const status = document.getElementById("newCaseStatus").value;
-      const title = document.getElementById("newCaseTitle").value.trim();
-      const rapporteurId = document.getElementById("newCaseRapporteur").value || null;
-      const summary = document.getElementById("newCaseSummary").value.trim();
+      const editId = document.getElementById("libEditId").value.trim();
+      const itemType = document.getElementById("libEditKind").value || LIB_KIND_META[activeLibTab]?.dbType || "modelo";
+      const title = document.getElementById("libItemTitle").value.trim();
+      const origin = document.getElementById("libItemOrigin").value;
+      const category = document.getElementById("libItemCategory").value.trim();
+      const referenceCode = document.getElementById("libItemReference").value.trim();
+      const tags = document.getElementById("libItemTags").value
+        .split(",")
+        .map(t => t.trim())
+        .filter(Boolean);
+      const contentText = document.getElementById("libItemContent").value.trim();
 
-      if (category === "Outro" && !categoryCustom) {
-        showToast("Especifique a classe processual ao selecionar 'Outro'.", "warning");
-        return;
-      }
-
-      const btn = document.getElementById("btnSubmitNewCase");
+      const btn = document.getElementById("btnSubmitLibItem");
       btn.disabled = true;
 
-      const { data: created, error } = await supabaseClient
-        .from("judicial_cases")
-        .insert({
-          case_number: caseNumber,
-          title,
-          category,
-          category_custom: categoryCustom,
-          status,
-          summary,
-          created_by: currentProfile.id,
-          rapporteur_id: rapporteurId
-        })
-        .select("*")
-        .single();
+      let error = null;
+      if (editId) {
+        const res = await supabaseClient
+          .from("legal_library")
+          .update({ title, origin, category, reference_code: referenceCode, tags, content_text: contentText })
+          .eq("id", editId);
+        error = res.error;
+      } else {
+        const res = await supabaseClient
+          .from("legal_library")
+          .insert({
+            item_type: itemType,
+            title,
+            origin,
+            category,
+            reference_code: referenceCode,
+            tags,
+            content_text: contentText,
+            author_id: currentProfile.id
+          });
+        error = res.error;
+      }
 
       btn.disabled = false;
 
       if (error) {
-        showToast("Erro ao instaurar processo: " + error.message, "error");
+        showToast("Erro ao salvar no acervo: " + error.message, "error");
         return;
       }
 
-      // Registra movimentação inicial de instauração
-      await supabaseClient.from("case_movements").insert({
-        case_id: created.id,
-        author_id: currentProfile.id,
-        movement_type: "Instauração dos Autos",
-        description: `Processo autuado por @${currentProfile.username} sob a situação "${status}".`
-      });
-
-      document.getElementById("createCaseForm").reset();
-      document.getElementById("newCaseCustomCatWrap").classList.add("hidden");
-      document.getElementById("newCasePanel").classList.add("hidden");
-      selectedCaseId = created.id;
-      showToast("Processo instaurado com sucesso!", "success");
-      await loadCasesModule();
+      document.getElementById("libEditorPanel").classList.add("hidden");
+      showToast(editId ? "Registro atualizado no acervo." : "Registro publicado no acervo!", "success");
+      await loadLibraryModule();
     }
 
-    async function handleAddFiling(e) {
-      e.preventDefault();
-      if (!supabaseClient || !currentProfile || !selectedCaseId) return;
-
-      const filingType = document.getElementById("filingType").value;
-      const title = document.getElementById("filingTitle").value.trim();
-      const visibility = document.getElementById("filingVisibility").value;
-      const contentText = document.getElementById("filingContent").value.trim();
-      const fileInput = document.getElementById("filingAttachment");
-      const file = fileInput.files?.[0] || null;
-
-      if (file && file.size > 25 * 1024 * 1024) {
-        showToast("O anexo excede o limite de 25 MB.", "error");
-        return;
-      }
-
-      const btn = document.getElementById("btnSubmitFiling");
-      btn.disabled = true;
-
-      let attachmentPath = null;
-      let attachmentName = null;
-      let attachmentMime = null;
-      let attachmentSize = null;
-
-      if (file) {
-        const safeName = file.name.replace(/[^a-zA-Z0-9._-]+/g, "_");
-        attachmentPath = `${selectedCaseId}/${Date.now()}_${safeName}`;
-        const { error: upErr } = await supabaseClient.storage
-          .from("case-filings")
-          .upload(attachmentPath, file, { contentType: file.type || "application/octet-stream" });
-
-        if (upErr) {
-          btn.disabled = false;
-          showToast("Erro ao enviar anexo aos autos: " + upErr.message, "error");
-          return;
-        }
-        attachmentName = file.name;
-        attachmentMime = file.type;
-        attachmentSize = file.size;
-      }
-
-      const { error } = await supabaseClient
-        .from("case_filings")
-        .insert({
-          case_id: selectedCaseId,
-          author_id: currentProfile.id,
-          title,
-          filing_type: filingType,
-          content_text: contentText,
-          visibility,
-          attachment_path: attachmentPath,
-          attachment_name: attachmentName,
-          attachment_mime: attachmentMime,
-          attachment_size: attachmentSize
-        });
-
-      btn.disabled = false;
-
+    async function deleteLibItem(itemId) {
+      if (!supabaseClient) return;
+      const { error } = await supabaseClient.from("legal_library").delete().eq("id", itemId);
       if (error) {
-        showToast("Erro ao protocolar peça: " + error.message, "error");
+        showToast("Erro ao excluir registro: " + error.message, "error");
         return;
       }
-
-      document.getElementById("addFilingForm").reset();
-      showToast("Peça protocolada e movimentação registrada!", "success");
-      await openCaseDetail(selectedCaseId);
+      showToast("Registro removido do acervo.", "info");
+      await loadLibraryModule();
     }
 """
 
 src = src.replace(
     "    // =========================================================================\n    // INICIALIZAÇÃO DE EVENTOS",
-    stage3_js + "\n    // =========================================================================\n    // INICIALIZAÇÃO DE EVENTOS",
+    stage4_js + "\n    // =========================================================================\n    // INICIALIZAÇÃO DE EVENTOS",
     1
 )
 
-# 4. Conectar carregamento de processos na navegação e após login
+# 4. Conectar carregamento da Etapa 4 na navegação
 src = src.replace(
-    "      const meta = SECTION_META[sectionKey] || SECTION_META.profile;\n      document.getElementById(\"sectionHeaderTitle\").textContent = meta.title;\n      document.getElementById(\"sectionHeaderDesc\").textContent = meta.desc;\n    }",
-    "      const meta = SECTION_META[sectionKey] || SECTION_META.profile;\n      document.getElementById(\"sectionHeaderTitle\").textContent = meta.title;\n      document.getElementById(\"sectionHeaderDesc\").textContent = meta.desc;\n\n      if (sectionKey === \"cases\") {\n        loadCasesModule();\n      }\n    }",
+    "      if (sectionKey === \"cases\") {\n        loadCasesModule();\n      }\n    }",
+    "      if (sectionKey === \"cases\") {\n        loadCasesModule();\n      } else if (sectionKey === \"library\") {\n        loadLibraryModule();\n      }\n    }",
     1
 )
 
-src = src.replace(
-    "      await renderProfileUI();\n\n      document.getElementById(\"authView\").classList.add(\"hidden\");",
-    "      await renderProfileUI();\n      await loadCasesModule();\n\n      document.getElementById(\"authView\").classList.add(\"hidden\");",
-    1
-)
+# 5. Adicionar listeners da Etapa 4 no DOMContentLoaded
+stage4_listeners = """      // Listeners Etapa 4: Consulta Processual, Modelos, Legislação e Jurisprudência
+      document.querySelectorAll(".lib-tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchLibraryTab(btn.dataset.libTab));
+      });
+      document.getElementById("btnRefreshLibrary").addEventListener("click", loadLibraryModule);
+      document.getElementById("btnToggleNewLibItem").addEventListener("click", openLibEditorForCreate);
+      document.getElementById("btnCloseLibEditor").addEventListener("click", () => {
+        document.getElementById("libEditorPanel").classList.add("hidden");
+      });
+      document.getElementById("btnCancelLibEditor").addEventListener("click", () => {
+        document.getElementById("libEditorPanel").classList.add("hidden");
+      });
+      document.getElementById("libItemForm").addEventListener("submit", handleSaveLibItem);
 
-# 5. Adicionar listeners da Etapa 3 no DOMContentLoaded
-stage3_listeners = """      // Listeners Etapa 3: Processos, Peças, Movimentações e Participantes
-      document.getElementById("btnRefreshCases").addEventListener("click", loadCasesModule);
-      document.getElementById("caseSearchInput").addEventListener("input", renderCasesList);
-      document.getElementById("caseStatusFilter").addEventListener("change", renderCasesList);
+      document.getElementById("publicCaseSearchQuery").addEventListener("input", renderPublicCasesConsultation);
+      document.getElementById("publicCaseCategoryFilter").addEventListener("change", renderPublicCasesConsultation);
+      document.getElementById("publicCaseStatusFilter").addEventListener("change", renderPublicCasesConsultation);
 
-      document.getElementById("btnToggleNewCaseModal").addEventListener("click", () => {
-        const panel = document.getElementById("newCasePanel");
-        panel.classList.toggle("hidden");
-        if (!panel.classList.contains("hidden") && !document.getElementById("newCaseNumber").value) {
-          document.getElementById("newCaseNumber").value = generateAutoCaseNumber();
-        }
-      });
-      document.getElementById("btnCloseNewCasePanel").addEventListener("click", () => {
-        document.getElementById("newCasePanel").classList.add("hidden");
-      });
-      document.getElementById("btnCancelNewCase").addEventListener("click", () => {
-        document.getElementById("newCasePanel").classList.add("hidden");
-      });
-      document.getElementById("btnGenCaseNum").addEventListener("click", () => {
-        document.getElementById("newCaseNumber").value = generateAutoCaseNumber();
-      });
-      document.getElementById("newCaseCategory").addEventListener("change", (e) => {
-        document.getElementById("newCaseCustomCatWrap").classList.toggle("hidden", e.target.value !== "Outro");
+      document.getElementById("btnJumpToFullCase").addEventListener("click", () => {
+        if (!selectedPublicCaseId) return;
+        selectedCaseId = selectedPublicCaseId;
+        navigateToSection("cases");
       });
 
-      document.getElementById("createCaseForm").addEventListener("submit", handleCreateCase);
-      document.getElementById("addFilingForm").addEventListener("submit", handleAddFiling);
+      document.getElementById("libSearchInput").addEventListener("input", renderLibraryGrid);
+      document.getElementById("libOriginFilter").addEventListener("change", renderLibraryGrid);
 
-      document.querySelectorAll(".subtab-btn").forEach(btn => {
-        btn.addEventListener("click", () => switchCaseSubtab(btn.dataset.caseTab));
+      document.getElementById("btnCloseReaderModal").addEventListener("click", () => {
+        document.getElementById("libReaderModal").classList.add("hidden");
       });
-
-      document.getElementById("btnUpdateCaseStatus").addEventListener("click", async () => {
-        if (!supabaseClient || !selectedCaseId || !currentProfile) return;
-        const newStatus = document.getElementById("detCaseStatusSelect").value;
-        const { error } = await supabaseClient
-          .from("judicial_cases")
-          .update({ status: newStatus })
-          .eq("id", selectedCaseId);
-        if (error) {
-          showToast("Erro ao atualizar situação: " + error.message, "error");
-          return;
-        }
-        await supabaseClient.from("case_movements").insert({
-          case_id: selectedCaseId,
-          author_id: currentProfile.id,
-          movement_type: "Alteração de Situação",
-          description: `Situação processual alterada para "${newStatus}" por @${currentProfile.username}.`
-        });
-        showToast("Situação do processo atualizada.", "success");
-        await loadCasesModule();
+      document.getElementById("btnCopyReaderText").addEventListener("click", async () => {
+        if (!activeReaderItem) return;
+        await navigator.clipboard.writeText(activeReaderItem.content_text || "");
+        showToast("Texto copiado para a área de transferência.", "success");
       });
-
-      document.getElementById("addMovementForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        if (!supabaseClient || !selectedCaseId || !currentProfile) return;
-        const movementType = document.getElementById("movementType").value;
-        const description = document.getElementById("movementDesc").value.trim();
-        if (!description) return;
-        const { error } = await supabaseClient.from("case_movements").insert({
-          case_id: selectedCaseId,
-          author_id: currentProfile.id,
-          movement_type: movementType,
-          description
-        });
-        if (error) {
-          showToast("Erro ao registrar movimentação: " + error.message, "error");
-          return;
-        }
-        document.getElementById("addMovementForm").reset();
-        showToast("Movimentação registrada.", "success");
-        await openCaseDetail(selectedCaseId);
-      });
-
-      document.getElementById("addParticipantForm").addEventListener("submit", async (e) => {
-        e.preventDefault();
-        if (!supabaseClient || !selectedCaseId || !currentProfile) return;
-        const userId = document.getElementById("participantUserSelect").value;
-        const partyRole = document.getElementById("participantPartyRole").value.trim();
-        const side = document.getElementById("participantSide").value;
-        if (!userId || !partyRole) return;
-
-        const { error } = await supabaseClient.from("case_participants").insert({
-          case_id: selectedCaseId,
-          user_id: userId,
-          party_role: partyRole,
-          side,
-          added_by: currentProfile.id
-        });
-        if (error) {
-          showToast("Erro ao vincular participante: " + error.message, "error");
-          return;
-        }
-        await supabaseClient.from("case_movements").insert({
-          case_id: selectedCaseId,
-          author_id: currentProfile.id,
-          movement_type: "Vinculação de Parte",
-          description: `Novo participante vinculado na função "${partyRole}" (${SIDE_LABELS[side] || side}).`
-        });
-        document.getElementById("addParticipantForm").reset();
-        showToast("Participante vinculado aos autos.", "success");
-        await openCaseDetail(selectedCaseId);
+      document.getElementById("btnUseInFiling").addEventListener("click", () => {
+        if (!activeReaderItem) return;
+        document.getElementById("libReaderModal").classList.add("hidden");
+        navigateToSection("cases");
+        switchCaseSubtab("filings");
+        document.getElementById("filingTitle").value = activeReaderItem.title || "";
+        document.getElementById("filingContent").value = activeReaderItem.content_text || "";
+        showToast("Modelo preenchido no formulário de juntada de peça.", "info");
       });
 """
 
 src = src.replace(
     "      initSupabase();\n      await bootstrapAuthListener();",
-    stage3_listeners + "\n      initSupabase();\n      await bootstrapAuthListener();",
+    stage4_listeners + "\n      initSupabase();\n      await bootstrapAuthListener();",
     1
 )
 
 with open("index.html", "w", encoding="utf-8") as f:
     f.write(src)
 
-print("Etapa 3 integrada ao index.html com sucesso.")
+print("Etapa 4 integrada ao index.html com sucesso.")
