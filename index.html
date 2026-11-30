@@ -412,7 +412,7 @@
             <div class="flex items-start gap-2 text-xs text-amber-200">
               <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
               <span>
-                <strong>Cadastro Restrito para Cidadãos:</strong> O registro como Cidadão só é permitido para <strong>Acusado, Vítima ou Citado</strong> em um processo ativo, mediante código de citação gerado por <strong>Promotor, Defesa ou Relator</strong>.
+                <strong>Cadastro Restrito para Cidadãos:</strong> O registro como Cidadão só é permitido para <strong>Acusado, Vítima ou Citado</strong> em um processo ativo, mediante código de citação gerado por <strong>Promotor ou Relator</strong>.
               </span>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -937,6 +937,13 @@
                     </div>
                   </div>
 
+                  <div id="detCaseOwnerBar" class="flex flex-wrap items-center gap-2">
+                    <span id="detCaseHiddenBadge" class="hidden status-pill bg-red-950/60 text-red-200 border-red-800/40"></span>
+                    <button id="btnHideCase" type="button" class="hidden btn-primary !py-1.5 !px-3 !text-xs">Ocultar Processo</button>
+                    <button id="btnShowCase" type="button" class="hidden btn-primary !py-1.5 !px-3 !text-xs">Reexibir Processo</button>
+                    <button id="btnDeleteCase" type="button" class="hidden px-3 py-1.5 rounded-lg text-xs font-semibold text-red-200 bg-red-950/60 border border-red-800/40">Apagar Processo</button>
+                  </div>
+
                   <p id="detCaseSummary" class="text-xs text-gray-300 leading-relaxed">—</p>
 
                   <div class="flex flex-wrap items-center gap-4 text-[11px] text-gray-400 pt-1">
@@ -1027,13 +1034,7 @@
                   <form id="addMovementForm" class="p-4 rounded-xl bg-slate-950/60 border border-white/10 space-y-3">
                     <h4 class="text-xs font-bold uppercase tracking-wider text-blue-300">Lançar Movimentação / Certidão</h4>
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                      <select id="movementType" class="portal-input !py-1.5 !text-xs">
-                        <option value="Despacho de Expediente">Despacho de Expediente</option>
-                        <option value="Intimação de Parte">Intimação de Parte</option>
-                        <option value="Conclusão ao Relator">Conclusão ao Relator</option>
-                        <option value="Cumprimento de Diligência">Cumprimento de Diligência</option>
-                        <option value="Certidão Cartorária">Certidão Cartorária</option>
-                      </select>
+                      <select id="movementType" class="portal-input !py-1.5 !text-xs"></select>
                       <input id="movementDesc" type="text" required placeholder="Descreva o ato praticado nos autos..." class="portal-input !py-1.5 !text-xs sm:col-span-2" />
                     </div>
                     <div class="flex justify-end">
@@ -1075,7 +1076,7 @@
                     </div>
                   </form>
 
-                  <!-- Emissão de Citação / Código de Registro para Cidadão (Promotor, Defesa ou Relator) -->
+                  <!-- Emissão de Citação / Código de Registro para Cidadão (Promotor ou Relator) -->
                   <div id="citizenCitationIssuerBox" class="hidden p-4 rounded-xl bg-amber-950/25 border border-amber-500/30 space-y-3">
                     <div>
                       <h4 class="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
@@ -1083,7 +1084,7 @@
                         Citar Cidadão (Acusado / Vítima / Citado) para Registro no Portal
                       </h4>
                       <p class="text-[11px] text-gray-400 mt-0.5">
-                        Disponível para Promotor, Defesa e Relator deste processo. O código gerado habilita o cadastro do cidadão vinculado a estes autos.
+                        Disponível para Promotor e Relator deste processo. O código gerado habilita o cadastro do cidadão vinculado a estes autos.
                       </p>
                     </div>
                     <form id="issueCitizenCitationForm" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
@@ -1583,7 +1584,7 @@
           <div class="portal-card px-5 pt-3 flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap gap-2">
               <button type="button" data-adm-tab="users" class="subtab-btn active flex items-center gap-1.5">
-                <i data-lucide="user-cog" class="w-3.5 h-3.5"></i>
+                <i data-lucide="users-cog" class="w-3.5 h-3.5"></i>
                 Usuários, Cargos e Lideranças
               </button>
               <button type="button" data-adm-tab="moderation" class="subtab-btn flex items-center gap-1.5">
@@ -2069,7 +2070,7 @@
 
       if (role === "Cidadão") {
         if (!caseNumberInput || !citationCodeInput) {
-          showToast("Para cadastrar-se como Cidadão, informe o Número do Processo e o Código de Citação emitido por Promotor, Defesa ou Relator.", "warning");
+          showToast("Para cadastrar-se como Cidadão, informe o Número do Processo e o Código de Citação emitido por Promotor ou Relator.", "warning");
           return;
         }
       }
@@ -2544,7 +2545,7 @@
               <span class="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-gray-200 shrink-0">${escapeHtml(c.status)}</span>
             </div>
             <p class="text-xs font-semibold text-white mt-1 line-clamp-2">${escapeHtml(c.title)}</p>
-            <p class="text-[11px] text-gray-400 mt-1 truncate">${escapeHtml(catDisplay)}</p>
+            <p class="text-[11px] text-gray-400 mt-1 truncate">${escapeHtml(catDisplay)}${c.hidden_at ? " • Oculto" : ""}</p>
           </button>
         `;
       }).join("");
@@ -2563,6 +2564,77 @@
         const el = document.getElementById(`caseTab-${t}`);
         if (el) el.classList.toggle("hidden", t !== tabName);
       });
+    }
+
+    const MOVEMENTS_BY_ROLE = {
+      "Juiz": ["Despacho de Expediente", "Decisão Interlocutória", "Sentença", "Intimação de Parte"],
+      "Promotor": ["Manifestação do Ministério Público", "Oferecimento de Denúncia", "Requisição de Diligência", "Interposição de Recurso", "Ciência de Intimação"],
+      "Advogado": ["Petição / Requerimento", "Manifestação da Defesa", "Interposição de Recurso", "Ciência de Intimação"],
+      "Agente": ["Cumprimento de Diligência", "Relatório de Investigação", "Certidão de Diligência"],
+      "Cidadão": ["Ciência de Intimação", "Requerimento da Parte"]
+    };
+    const ALL_MOVEMENTS = [...new Set([...Object.values(MOVEMENTS_BY_ROLE).flat(), "Conclusão ao Relator", "Certidão Cartorária"])];
+
+    // Permissões do usuário atual neste processo (o banco aplica as mesmas regras)
+    async function getCasePermissions(caseObj) {
+      const { data } = await supabaseClient
+        .from("case_participants")
+        .select("user_id")
+        .eq("case_id", caseObj.id)
+        .eq("user_id", currentProfile.id);
+      const isAuthor = caseObj.created_by === currentProfile.id;
+      const isModerator = Boolean(currentProfile.is_leader || currentProfile.is_supreme_admin);
+      const isRapporteur = caseObj.rapporteur_id === currentProfile.id;
+      const isInvolved = isAuthor || (!caseObj.hidden_at && (isRapporteur || Boolean(data?.length)));
+      return {
+        isAuthor,
+        isModerator,
+        isRapporteur,
+        isInvolved,
+        canCite: isInvolved && (isRapporteur || currentProfile.role === "Promotor"),
+        movements: isAuthor ? ALL_MOVEMENTS : (isInvolved ? (MOVEMENTS_BY_ROLE[currentProfile.role] || []) : [])
+      };
+    }
+
+    function applyCasePermissions(caseObj, perm) {
+      const toggle = (id, show) => document.getElementById(id).classList.toggle("hidden", !show);
+      const hidden = Boolean(caseObj.hidden_at);
+      const byMod = Boolean(caseObj.hidden_by_moderation);
+
+      const badge = document.getElementById("detCaseHiddenBadge");
+      badge.textContent = byMod ? "Oculto pela moderação" : "Oculto pelo autor";
+      toggle("detCaseHiddenBadge", hidden);
+      toggle("btnHideCase", (!hidden && (perm.isAuthor || perm.isModerator)) ||
+        (hidden && !byMod && perm.isModerator && !perm.isAuthor));
+      toggle("btnShowCase", hidden && (byMod ? perm.isModerator : perm.isAuthor));
+      toggle("btnDeleteCase", perm.isAuthor);
+
+      document.getElementById("movementType").innerHTML = perm.movements
+        .map(m => `<option value="${escapeHtml(m)}">${escapeHtml(m)}</option>`).join("");
+      toggle("addMovementForm", perm.movements.length > 0);
+      toggle("addParticipantForm", perm.isAuthor);
+      toggle("addFilingForm", perm.isInvolved);
+    }
+
+    async function setCaseHidden(hidden) {
+      if (!supabaseClient || !selectedCaseId) return;
+      const { error } = await supabaseClient.rpc("pj_set_case_hidden", { p_case: selectedCaseId, p_hidden: hidden });
+      if (error) { showToast("Erro ao alterar a visibilidade: " + error.message, "error"); return; }
+      showToast(hidden ? "Processo ocultado." : "Processo reexibido.", "success");
+      await loadCasesModule();
+    }
+
+    async function deleteSelectedCase() {
+      if (!supabaseClient || !selectedCaseId) return;
+      const caseObj = accessibleCasesCache.find(c => c.id === selectedCaseId);
+      if (!confirm(`Apagar definitivamente o processo ${caseObj?.case_number || ""}, com peças, movimentações e partes? Não é possível desfazer.`)) return;
+      const { error } = await supabaseClient.rpc("pj_delete_case", { p_case: selectedCaseId });
+      if (error) { showToast("Erro ao apagar o processo: " + error.message, "error"); return; }
+      selectedCaseId = null;
+      document.getElementById("caseDetailWorkspace").classList.add("hidden");
+      document.getElementById("caseEmptySelection").classList.remove("hidden");
+      showToast("Processo apagado.", "success");
+      await loadCasesModule();
     }
 
     async function openCaseDetail(caseId) {
@@ -2596,17 +2668,17 @@
         : "Membro do Portal";
       document.getElementById("detCaseCreatedAt").textContent = new Date(caseObj.created_at).toLocaleString("pt-BR");
 
-      const canManage = caseObj.created_by === currentProfile.id ||
-        caseObj.rapporteur_id === currentProfile.id ||
-        currentProfile.is_leader ||
-        currentProfile.is_supreme_admin;
+      const perm = await getCasePermissions(caseObj);
+      if (selectedCaseId !== caseId) return;
+      const canManage = perm.isAuthor || (perm.isRapporteur && perm.isInvolved);
       document.getElementById("detCaseManageBar").classList.toggle("hidden", !canManage);
+      applyCasePermissions(caseObj, perm);
 
       await Promise.all([
         loadCaseFilings(caseId),
         loadCaseMovements(caseId),
-        loadCaseParticipants(caseId, canManage),
-        loadCaseCitizenCitations(caseId)
+        loadCaseParticipants(caseId, perm.isAuthor),
+        loadCaseCitizenCitations(caseId, perm.canCite)
       ]);
       lucide.createIcons();
     }
@@ -4909,23 +4981,10 @@ OUTORGANTE`
       if (lbl) lbl.textContent = enabled ? "Mobile: ON" : "Mobile";
     }
 
-    async function loadCaseCitizenCitations(caseId) {
+    async function loadCaseCitizenCitations(caseId, canIssue) {
       const box = document.getElementById("citizenCitationIssuerBox");
       const listEl = document.getElementById("caseCitationsList");
       if (!box || !listEl || !currentProfile) return;
-
-      const caseObj = accessibleCasesCache.find(c => c.id === caseId);
-      const { data: myPart } = await supabaseClient
-        .from("case_participants")
-        .select("side, party_role")
-        .eq("case_id", caseId)
-        .eq("user_id", currentProfile.id)
-        .maybeSingle();
-
-      const isRapporteur = caseObj?.rapporteur_id === currentProfile.id;
-      const isProsecutorOrDefense = ["Promotor", "Advogado"].includes(currentProfile.role) ||
-        ["mp", "reu", "autor", "relator"].includes(myPart?.side || "");
-      const canIssue = Boolean(isRapporteur || isProsecutorOrDefense || currentProfile.is_leader || currentProfile.is_supreme_admin);
 
       box.classList.toggle("hidden", !canIssue);
       if (!canIssue) return;
@@ -5160,10 +5219,10 @@ OUTORGANTE`
       if (!grid) return;
 
       const cat = document.getElementById("templateCategoryFilter")?.value || "ALL";
-       const q = (document.getElementById("templateSearchInput")?.value || "").toLowerCase().trim();
+      const q = (document.getElementById("templateSearchInput")?.value || "").toLowerCase().trim();
       const items = legalTemplatesCache.filter(t =>
-      (cat === "ALL" || t.category === cat) &&
-  [t.title, t.summary, t.body_template].join(" ").toLowerCase().includes(q));
+        (cat === "ALL" || t.category === cat) &&
+        [t.title, t.summary, t.body_template].join(" ").toLowerCase().includes(q));
 
       if (items.length === 0) {
         grid.innerHTML = `<p class="text-xs text-gray-400 col-span-full py-3">Nenhum modelo encontrado para esta categoria.</p>`;
@@ -5360,6 +5419,9 @@ OUTORGANTE`
       });
 
       document.getElementById("createCaseForm").addEventListener("submit", handleCreateCase);
+      document.getElementById("btnHideCase").addEventListener("click", () => setCaseHidden(true));
+      document.getElementById("btnShowCase").addEventListener("click", () => setCaseHidden(false));
+      document.getElementById("btnDeleteCase").addEventListener("click", deleteSelectedCase);
       document.getElementById("addFilingForm").addEventListener("submit", handleAddFiling);
 
       document.querySelectorAll("[data-case-tab]").forEach(btn => {
