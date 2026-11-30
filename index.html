@@ -5470,7 +5470,7 @@ OUTORGANTE`
         document.getElementById("addFilingForm")?.scrollIntoView({ behavior: "smooth" });
       });
 
-      ["templateSearchInput", "templateCategoryFilter"].forEach(id => {
+      ["templateCategoryFilter"].forEach(id => {
         document.getElementById(id).addEventListener("input", renderLegalTemplates);
         document.getElementById(id).addEventListener("change", renderLegalTemplates);
       });
