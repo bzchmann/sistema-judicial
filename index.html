@@ -439,8 +439,8 @@
           </button>
           <button id="navAdminItem" type="button" data-section="admin" class="nav-item hidden">
             <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i>
-            <span>Administração e Design</span>
-            <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">Etapa 6</span>
+            <span>Administração, Auditoria e Design</span>
+            <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">Comando</span>
           </button>
         </nav>
       </div>
@@ -1315,12 +1315,152 @@
           </div>
         </section>
 
-        <section id="sec-admin" class="hidden portal-card p-8 text-center space-y-3">
-          <i data-lucide="shield-alert" class="w-10 h-10 text-amber-400 mx-auto"></i>
-          <h3 class="text-lg font-semibold text-white">Administração Suprema, Líderes, Histórico Imutável e Editor de Design</h3>
-          <p class="text-sm text-gray-400 max-w-xl mx-auto">
-            Pronto para integração na <strong>Etapa 6</strong> para gestão de cargos, auditoria imutável e personalização visual em tempo real.
-          </p>
+        <section id="sec-admin" class="hidden space-y-6">
+          <!-- Sub-navegação da Etapa 6 -->
+          <div class="portal-card px-5 pt-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-adm-tab="users" class="subtab-btn active flex items-center gap-1.5">
+                <i data-lucide="users-cog" class="w-3.5 h-3.5"></i>
+                Usuários, Cargos e Lideranças
+              </button>
+              <button type="button" data-adm-tab="moderation" class="subtab-btn flex items-center gap-1.5">
+                <i data-lucide="history" class="w-3.5 h-3.5"></i>
+                Histórico de Moderação
+              </button>
+              <button id="btnTabDesignEditor" type="button" data-adm-tab="design" class="subtab-btn hidden flex items-center gap-1.5">
+                <i data-lucide="palette" class="w-3.5 h-3.5 text-amber-400"></i>
+                Editor de Design do Portal
+              </button>
+            </div>
+            <button id="btnRefreshAdmin" type="button" class="mb-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 flex items-center gap-1.5">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              Sincronizar Painel
+            </button>
+          </div>
+
+          <!-- 1. GESTÃO DE USUÁRIOS, CARGOS, LIDERANÇA E BANIMENTOS -->
+          <div id="admTab-users" class="space-y-4">
+            <div class="portal-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-white">Controle de Efetivo, Cargos e Lideranças</h3>
+                <p id="admUsersRoleHint" class="text-xs text-gray-400">
+                  Alterações administrativas são executadas via função segura no servidor e gravadas no histórico imutável.
+                </p>
+              </div>
+              <input id="admUserSearchInput" type="text" placeholder="Filtrar por nome, @usuario, cargo ou e-mail..." class="portal-input !py-2 !text-xs sm:!w-64" />
+            </div>
+
+            <div id="admUsersListContainer" class="space-y-3"></div>
+          </div>
+
+          <!-- 2. HISTÓRICO IMUTÁVEL DE MODERAÇÃO -->
+          <div id="admTab-moderation" class="hidden space-y-4">
+            <div class="portal-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                  <i data-lucide="lock" class="w-4 h-4 text-amber-400"></i>
+                  Histórico de Moderação (Registro Permanente e Imutável)
+                </h3>
+                <p class="text-xs text-gray-400">
+                  Protegido por triggers no banco contra alteração ou exclusão. Registra responsável, afetado, ação, data e hora.
+                </p>
+              </div>
+              <input id="admLogSearchInput" type="text" placeholder="Filtrar logs por @usuario ou ação..." class="portal-input !py-2 !text-xs sm:!w-64" />
+            </div>
+
+            <div id="admModerationLogsList" class="space-y-2.5 max-h-[62vh] overflow-y-auto pr-1"></div>
+          </div>
+
+          <!-- 3. EDITOR DE DESIGN DO PORTAL (EXCLUSIVO ADMINISTRADOR SUPREMO) -->
+          <div id="admTab-design" class="hidden space-y-5">
+            <div class="portal-card p-6 space-y-5">
+              <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-white/10">
+                <div>
+                  <span class="text-[10px] font-mono-code uppercase tracking-wider text-amber-300">Exclusivo Administrador Supremo</span>
+                  <h3 class="text-base font-bold text-white">Editor de Design e Identidade Visual do Portal</h3>
+                  <p class="text-xs text-gray-400">Pré-visualize as alterações em tempo real, restaure o padrão ou publique globalmente para todos os usuários.</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button id="btnPreviewDesign" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/15 text-blue-200 flex items-center gap-1.5">
+                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                    Pré-visualizar
+                  </button>
+                  <button id="btnRestoreDefaultDesign" type="button" class="px-3.5 py-2 rounded-lg text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/15 text-gray-300 flex items-center gap-1.5">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    Restaurar Padrão
+                  </button>
+                  <button id="btnPublishDesign" type="button" class="btn-accent !py-2 !px-4 !text-xs flex items-center gap-1.5">
+                    <i data-lucide="save" class="w-3.5 h-3.5"></i>
+                    Salvar e Publicar
+                  </button>
+                </div>
+              </div>
+
+              <form id="designEditorForm" class="space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="desPortalTitle" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                      Nome do Portal
+                    </label>
+                    <input id="desPortalTitle" type="text" required class="portal-input" />
+                  </div>
+                  <div>
+                    <label for="desPortalSubtitle" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                      Frase Institucional / Subtítulo
+                    </label>
+                    <input id="desPortalSubtitle" type="text" required class="portal-input" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-4">
+                  <div>
+                    <label for="desPrimaryColor" class="block text-[11px] font-semibold uppercase text-gray-300 mb-1">Cor Principal</label>
+                    <input id="desPrimaryColor" type="color" value="#1e3a8a" class="w-full h-10 rounded cursor-pointer bg-slate-950 border border-white/15 p-1" />
+                  </div>
+                  <div>
+                    <label for="desAccentColor" class="block text-[11px] font-semibold uppercase text-gray-300 mb-1">Cor Destaque</label>
+                    <input id="desAccentColor" type="color" value="#b45309" class="w-full h-10 rounded cursor-pointer bg-slate-950 border border-white/15 p-1" />
+                  </div>
+                  <div>
+                    <label for="desBgColor" class="block text-[11px] font-semibold uppercase text-gray-300 mb-1">Fundo Geral</label>
+                    <input id="desBgColor" type="color" value="#0b0f17" class="w-full h-10 rounded cursor-pointer bg-slate-950 border border-white/15 p-1" />
+                  </div>
+                  <div>
+                    <label for="desSurfaceColor" class="block text-[11px] font-semibold uppercase text-gray-300 mb-1">Painéis / Cartões</label>
+                    <input id="desSurfaceColor" type="color" value="#111827" class="w-full h-10 rounded cursor-pointer bg-slate-950 border border-white/15 p-1" />
+                  </div>
+                  <div>
+                    <label for="desTextColor" class="block text-[11px] font-semibold uppercase text-gray-300 mb-1">Cor do Texto</label>
+                    <input id="desTextColor" type="color" value="#f3f4f6" class="w-full h-10 rounded cursor-pointer bg-slate-950 border border-white/15 p-1" />
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label for="desFontFamily" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                      Tipografia / Fonte
+                    </label>
+                    <select id="desFontFamily" class="portal-input">
+                      <option value="'Inter', system-ui, -apple-system, sans-serif">Inter (Institucional Moderna)</option>
+                      <option value="'Cinzel', Georgia, serif">Cinzel (Clássica Jurídica)</option>
+                      <option value="'JetBrains Mono', monospace">JetBrains Mono (Técnica / Investigativa)</option>
+                      <option value="Georgia, 'Times New Roman', serif">Georgia / Serif Tradicional</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label for="desBorderRadius" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                      Arredondamento de Cartões e Botões
+                    </label>
+                    <select id="desBorderRadius" class="portal-input">
+                      <option value="4px">Reto / Formal (4px)</option>
+                      <option value="10px">Equilibrado (10px)</option>
+                      <option value="16px">Suave (16px)</option>
+                    </select>
+                  </div>
+                </div>
+              </form>
+            </div>
+          </div>
         </section>
 
       </div>
@@ -1568,10 +1708,20 @@
       }
 
       if (data?.session) {
-        showToast("Conta criada e perfil inicializado!", "success");
+        showToast("Conta criada e acesso liberado imediatamente!", "success");
       } else {
-        showToast("Cadastro realizado! Verifique seu e-mail para confirmar a conta antes de entrar.", "info");
-        switchAuthTab("login");
+        // Tenta autenticar automaticamente sem exigir confirmação manual de e-mail
+        const { data: signInData, error: signInErr } = await supabaseClient.auth.signInWithPassword({
+          email,
+          password
+        });
+        if (signInData?.session) {
+          showToast("Conta criada e acesso liberado!", "success");
+        } else {
+          showToast("Conta criada! Desative 'Confirm email' no Supabase (Authentication > Providers > Email) para login direto.", "warning");
+          switchAuthTab("login");
+          document.getElementById("loginEmail").value = email;
+        }
       }
     }
 
@@ -1849,6 +1999,8 @@
         loadLibraryModule();
       } else if (sectionKey === "social") {
         loadSocialModule();
+      } else if (sectionKey === "admin") {
+        loadAdminModule();
       }
     }
 
@@ -3404,6 +3556,319 @@
     }
 
     // =========================================================================
+    // ETAPA 6: ADMINISTRAÇÃO SUPREMA, LÍDERES, HISTÓRICO IMUTÁVEL E DESIGN
+    // =========================================================================
+    let adminUsersCache = [];
+    let moderationLogsCache = [];
+    let savedPortalAppearanceCache = null;
+
+    const DEFAULT_APPEARANCE = {
+      portal_title: "Portal Judicial",
+      portal_subtitle: "Ambiente Processual e Investigativo",
+      primary_color: "#1e3a8a",
+      accent_color: "#b45309",
+      bg_color: "#0b0f17",
+      surface_color: "#111827",
+      text_color: "#f3f4f6",
+      font_family: "'Inter', system-ui, -apple-system, sans-serif",
+      border_radius: "10px"
+    };
+
+    function switchAdminSubtab(tabName) {
+      if (!tabName) return;
+      if (tabName === "design" && !currentProfile?.is_supreme_admin) {
+        showToast("O Editor de Design é exclusivo do Administrador Supremo.", "warning");
+        return;
+      }
+      document.querySelectorAll("[data-adm-tab]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.admTab === tabName);
+      });
+      ["users", "moderation", "design"].forEach(t => {
+        const el = document.getElementById(`admTab-${t}`);
+        if (el) el.classList.toggle("hidden", t !== tabName);
+      });
+    }
+
+    async function loadAdminModule() {
+      if (!supabaseClient || !currentProfile) return;
+      if (!currentProfile.is_supreme_admin && !currentProfile.is_leader) {
+        showToast("Acesso restrito à liderança e administração.", "error");
+        navigateToSection("profile");
+        return;
+      }
+
+      const isSupreme = Boolean(currentProfile.is_supreme_admin);
+      document.getElementById("btnTabDesignEditor").classList.toggle("hidden", !isSupreme);
+      document.getElementById("admUsersRoleHint").textContent = isSupreme
+        ? "Como Administrador Supremo, você pode alterar cargos, promover/remover líderes, suspender contas e personalizar o design."
+        : "Como Líder, você pode consultar o efetivo e registrar ações de moderação autorizadas (sem alterar o Administrador Supremo).";
+
+      const [usersRes, logsRes, appRes] = await Promise.all([
+        supabaseClient.from("profiles").select("*").order("created_at", { ascending: true }),
+        supabaseClient.from("moderation_logs").select("*").order("created_at", { ascending: false }).limit(100),
+        supabaseClient.from("portal_appearance").select("*").eq("id", 1).maybeSingle()
+      ]);
+
+      if (!usersRes.error && usersRes.data) adminUsersCache = usersRes.data;
+      if (!logsRes.error && logsRes.data) moderationLogsCache = logsRes.data;
+      if (!appRes.error && appRes.data) {
+        savedPortalAppearanceCache = appRes.data;
+        populateDesignEditorForm(appRes.data);
+      }
+
+      renderAdminUsersList();
+      renderModerationLogsList();
+      lucide.createIcons();
+    }
+
+    function renderAdminUsersList() {
+      const container = document.getElementById("admUsersListContainer");
+      if (!container) return;
+
+      const isSupreme = Boolean(currentProfile?.is_supreme_admin);
+      const q = (document.getElementById("admUserSearchInput")?.value || "").toLowerCase().trim().replace(/^@/, "");
+
+      const filtered = adminUsersCache.filter(u => {
+        if (!q) return true;
+        return (u.full_name || "").toLowerCase().includes(q) ||
+          (u.username || "").toLowerCase().includes(q) ||
+          (u.role || "").toLowerCase().includes(q) ||
+          (u.email || "").toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="portal-card p-6 text-center text-xs text-gray-400">Nenhum usuário encontrado.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(u => {
+        const isSelf = u.id === currentProfile.id;
+        const targetIsSupreme = Boolean(u.is_supreme_admin);
+        const canEditThisUser = isSupreme && !targetIsSupreme;
+        const canLeaderWarn = !isSupreme && currentProfile.is_leader && !targetIsSupreme && !isSelf;
+
+        return `
+          <article class="portal-card p-4 space-y-3 ${u.is_banned ? "border-red-700/50 bg-red-950/15" : ""}">
+            <div class="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <h4 class="text-sm font-bold text-white">${escapeHtml(u.full_name)}</h4>
+                  <span class="font-mono-code text-xs text-amber-300">@${escapeHtml(u.username)}</span>
+                  <span class="role-badge bg-blue-950/90 text-blue-200">${escapeHtml(u.role)}</span>
+                  ${targetIsSupreme ? `<span class="role-badge bg-amber-500/20 text-amber-300 border-amber-500/40">Admin Supremo</span>` : ""}
+                  ${u.is_leader && !targetIsSupreme ? `<span class="role-badge bg-purple-500/20 text-purple-200 border-purple-500/40">Líder</span>` : ""}
+                  ${u.is_banned ? `<span class="role-badge bg-red-600/30 text-red-200 border-red-500/50">Suspenso / Banido</span>` : ""}
+                </div>
+                <p class="text-[11px] text-gray-400 mt-1">
+                  ${escapeHtml(u.email)} ${u.institution ? `• ${escapeHtml(u.institution)}` : ""} ${u.leader_scope ? `• Escopo: ${escapeHtml(u.leader_scope)}` : ""}
+                </p>
+                ${u.is_banned && u.ban_reason ? `<p class="text-[11px] text-red-300 mt-1">Motivo da suspensão: ${escapeHtml(u.ban_reason)}</p>` : ""}
+              </div>
+            </div>
+
+            ${canEditThisUser ? `
+              <div class="pt-3 border-t border-white/10 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+                <div class="md:col-span-3">
+                  <label class="block text-[10px] uppercase text-gray-400 mb-1">Cargo</label>
+                  <select id="admRoleSel-${u.id}" class="portal-input !py-1.5 !text-xs">
+                    ${["Cidadão", "Agente", "Advogado", "Promotor", "Juiz"].map(r =>
+                      `<option value="${r}" ${u.role === r ? "selected" : ""}>${r}</option>`
+                    ).join("")}
+                  </select>
+                </div>
+
+                <div class="md:col-span-4">
+                  <label class="block text-[10px] uppercase text-gray-400 mb-1">Escopo de Liderança</label>
+                  <input id="admScopeInp-${u.id}" type="text" value="${escapeHtml(u.leader_scope || "")}" placeholder="Ex.: Vara Criminal / Investigação" class="portal-input !py-1.5 !text-xs" />
+                </div>
+
+                <div class="md:col-span-5 flex flex-wrap items-end justify-end gap-2 pt-3 md:pt-4">
+                  <button type="button" data-adm-save-role="${u.id}" class="btn-primary !py-1.5 !px-3 !text-xs">
+                    Salvar Cargo
+                  </button>
+                  <button type="button" data-adm-toggle-leader="${u.id}" data-next-leader="${!u.is_leader}" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-purple-950/80 hover:bg-purple-900 text-purple-200 border border-purple-600/40">
+                    ${u.is_leader ? "Remover Líder" : "Promover Líder"}
+                  </button>
+                  <button type="button" data-adm-toggle-ban="${u.id}" data-next-ban="${!u.is_banned}" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${u.is_banned ? "bg-emerald-900/80 text-emerald-200 border border-emerald-600/40" : "bg-red-950/80 text-red-200 border border-red-700/40"}">
+                    ${u.is_banned ? "Desbanir" : "Banir / Suspender"}
+                  </button>
+                </div>
+              </div>
+            ` : (canLeaderWarn ? `
+              <div class="pt-3 border-t border-white/10 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+                <input id="ldrNoteInp-${u.id}" type="text" placeholder="Registrar observação ou advertência de liderança..." class="portal-input !py-1.5 !text-xs flex-1" />
+                <button type="button" data-ldr-log-user="${u.id}" data-ldr-target-handle="${escapeHtml(u.username)}" class="btn-accent !py-1.5 !px-3 !text-xs shrink-0">
+                  Registrar Moderação
+                </button>
+              </div>
+            ` : "")}
+          </article>
+        `;
+      }).join("");
+
+      // Listeners Admin Supremo
+      container.querySelectorAll("[data-adm-save-role]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const targetId = btn.dataset.admSaveRole;
+          const newRole = document.getElementById(`admRoleSel-${targetId}`).value;
+          const scope = document.getElementById(`admScopeInp-${targetId}`).value.trim();
+
+          const { error } = await supabaseClient.rpc("admin_manage_user", {
+            p_target_user_id: targetId,
+            p_new_role: newRole,
+            p_leader_scope: scope || null
+          });
+          if (error) { showToast("Erro ao atualizar cargo: " + error.message, "error"); return; }
+
+          await supabaseClient.rpc("send_user_notification", {
+            p_target_user_id: targetId,
+            p_category: "Administração",
+            p_title: "Atualização de Cargo Institucional",
+            p_message: `Seu cargo no portal foi atualizado para "${newRole}" pela Administração Suprema.`,
+            p_link_target: "profile"
+          });
+          showToast("Cargo atualizado e registrado no histórico de moderação.", "success");
+          await loadAdminModule();
+        });
+      });
+
+      container.querySelectorAll("[data-adm-toggle-leader]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const targetId = btn.dataset.admToggleLeader;
+          const nextLeader = btn.dataset.nextLeader === "true";
+          const scope = document.getElementById(`admScopeInp-${targetId}`)?.value.trim() || null;
+
+          const { error } = await supabaseClient.rpc("admin_manage_user", {
+            p_target_user_id: targetId,
+            p_set_leader: nextLeader,
+            p_leader_scope: scope
+          });
+          if (error) { showToast("Erro ao alterar liderança: " + error.message, "error"); return; }
+
+          await supabaseClient.rpc("send_user_notification", {
+            p_target_user_id: targetId,
+            p_category: "Liderança",
+            p_title: nextLeader ? "Promoção à Liderança" : "Alteração de Liderança",
+            p_message: nextLeader
+              ? "Você foi promovido à condição de Líder no Portal Judicial."
+              : "Suas atribuições de liderança foram encerradas pela Administração Suprema.",
+            p_link_target: "profile"
+          });
+          showToast(nextLeader ? "Usuário promovido a Líder!" : "Status de liderança removido.", "success");
+          await loadAdminModule();
+        });
+      });
+
+      container.querySelectorAll("[data-adm-toggle-ban]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const targetId = btn.dataset.admToggleBan;
+          const nextBan = btn.dataset.nextBan === "true";
+          const reason = nextBan ? (prompt("Informe o motivo da suspensão / banimento:") || "Suspensão administrativa") : null;
+          if (nextBan && !reason) return;
+
+          const { error } = await supabaseClient.rpc("admin_manage_user", {
+            p_target_user_id: targetId,
+            p_set_banned: nextBan,
+            p_ban_reason: reason
+          });
+          if (error) { showToast("Erro ao aplicar moderação: " + error.message, "error"); return; }
+
+          showToast(nextBan ? "Conta suspensa/banida e registrada na auditoria." : "Conta reativada.", "success");
+          await loadAdminModule();
+        });
+      });
+
+      // Listeners de registro de moderação por Líderes
+      container.querySelectorAll("[data-ldr-log-user]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const targetId = btn.dataset.ldrLogUser;
+          const targetHandle = btn.dataset.ldrTargetHandle;
+          const note = document.getElementById(`ldrNoteInp-${targetId}`)?.value.trim();
+          if (!note) { showToast("Digite a descrição da ação de moderação.", "warning"); return; }
+
+          const { error } = await supabaseClient.from("moderation_logs").insert({
+            actor_id: currentProfile.id,
+            actor_username: currentProfile.username,
+            target_user_id: targetId,
+            target_username: targetHandle,
+            action_type: "MODERACAO_LIDERANCA",
+            details: note
+          });
+          if (error) { showToast("Erro ao registrar histórico: " + error.message, "error"); return; }
+
+          showToast("Ação registrada permanentemente no Histórico de Moderação.", "success");
+          await loadAdminModule();
+        });
+      });
+    }
+
+    function renderModerationLogsList() {
+      const container = document.getElementById("admModerationLogsList");
+      if (!container) return;
+
+      const q = (document.getElementById("admLogSearchInput")?.value || "").toLowerCase().trim().replace(/^@/, "");
+      const filtered = moderationLogsCache.filter(l => {
+        if (!q) return true;
+        return (l.actor_username || "").toLowerCase().includes(q) ||
+          (l.target_username || "").toLowerCase().includes(q) ||
+          (l.action_type || "").toLowerCase().includes(q) ||
+          (l.details || "").toLowerCase().includes(q);
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="portal-card p-6 text-center text-xs text-gray-400">Nenhum registro de moderação encontrado.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(log => {
+        const actorProf = adminUsersCache.find(u => u.id === log.actor_id);
+        const roleLabel = actorProf ? (actorProf.is_supreme_admin ? "Admin Supremo" : actorProf.role) : "Autoridade";
+        return `
+          <div class="p-3.5 rounded-xl bg-slate-950/60 border border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div class="space-y-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[10px] font-mono-code uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">${escapeHtml(log.action_type)}</span>
+                <span class="text-xs text-gray-200">
+                  Responsável: <strong class="text-white">@${escapeHtml(log.actor_username)}</strong> (${escapeHtml(roleLabel)})
+                  ${log.target_username ? ` → Afetado: <strong class="text-blue-300">@${escapeHtml(log.target_username)}</strong>` : ""}
+                </span>
+              </div>
+              <p class="text-xs text-gray-300">${escapeHtml(log.details)}</p>
+            </div>
+            <span class="font-mono-code text-[11px] text-gray-400 shrink-0">${new Date(log.created_at).toLocaleString("pt-BR")}</span>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function populateDesignEditorForm(cfg) {
+      if (!cfg) return;
+      document.getElementById("desPortalTitle").value = cfg.portal_title || DEFAULT_APPEARANCE.portal_title;
+      document.getElementById("desPortalSubtitle").value = cfg.portal_subtitle || DEFAULT_APPEARANCE.portal_subtitle;
+      document.getElementById("desPrimaryColor").value = cfg.primary_color || DEFAULT_APPEARANCE.primary_color;
+      document.getElementById("desAccentColor").value = cfg.accent_color || DEFAULT_APPEARANCE.accent_color;
+      document.getElementById("desBgColor").value = cfg.bg_color || DEFAULT_APPEARANCE.bg_color;
+      document.getElementById("desSurfaceColor").value = cfg.surface_color || DEFAULT_APPEARANCE.surface_color;
+      document.getElementById("desTextColor").value = cfg.text_color || DEFAULT_APPEARANCE.text_color;
+      document.getElementById("desFontFamily").value = cfg.font_family || DEFAULT_APPEARANCE.font_family;
+      document.getElementById("desBorderRadius").value = cfg.border_radius || DEFAULT_APPEARANCE.border_radius;
+    }
+
+    function readDesignEditorValues() {
+      return {
+        portal_title: document.getElementById("desPortalTitle").value.trim() || DEFAULT_APPEARANCE.portal_title,
+        portal_subtitle: document.getElementById("desPortalSubtitle").value.trim() || DEFAULT_APPEARANCE.portal_subtitle,
+        primary_color: document.getElementById("desPrimaryColor").value,
+        accent_color: document.getElementById("desAccentColor").value,
+        bg_color: document.getElementById("desBgColor").value,
+        surface_color: document.getElementById("desSurfaceColor").value,
+        text_color: document.getElementById("desTextColor").value,
+        font_family: document.getElementById("desFontFamily").value,
+        border_radius: document.getElementById("desBorderRadius").value
+      };
+    }
+
+    // =========================================================================
     // INICIALIZAÇÃO DE EVENTOS
     // =========================================================================
     document.addEventListener("DOMContentLoaded", async () => {
@@ -3777,6 +4242,54 @@
           .eq("is_read", false);
         if (error) { showToast("Erro ao atualizar notificações: " + error.message, "error"); return; }
         await loadSocialModule();
+      });
+
+      // Listeners Etapa 6: Administração Suprema, Líderes, Histórico e Design
+      document.querySelectorAll("[data-adm-tab]").forEach(btn => {
+        btn.addEventListener("click", () => switchAdminSubtab(btn.dataset.admTab));
+      });
+      document.getElementById("btnRefreshAdmin").addEventListener("click", loadAdminModule);
+      document.getElementById("admUserSearchInput").addEventListener("input", renderAdminUsersList);
+      document.getElementById("admLogSearchInput").addEventListener("input", renderModerationLogsList);
+
+      document.getElementById("btnPreviewDesign").addEventListener("click", () => {
+        const draft = readDesignEditorValues();
+        applyPortalAppearance(draft);
+        showToast("Pré-visualização aplicada localmente. Clique em 'Salvar e Publicar' para gravar para todos.", "info");
+      });
+
+      document.getElementById("btnRestoreDefaultDesign").addEventListener("click", () => {
+        populateDesignEditorForm(DEFAULT_APPEARANCE);
+        applyPortalAppearance(DEFAULT_APPEARANCE);
+        showToast("Valores padrão restaurados no formulário. Clique em 'Salvar e Publicar' para confirmar.", "info");
+      });
+
+      document.getElementById("btnPublishDesign").addEventListener("click", async () => {
+        if (!currentProfile?.is_supreme_admin) {
+          showToast("Apenas o Administrador Supremo pode publicar alterações visuais.", "error");
+          return;
+        }
+        const payload = readDesignEditorValues();
+        const { error } = await supabaseClient
+          .from("portal_appearance")
+          .update({ ...payload, updated_by: currentProfile.id, updated_at: new Date().toISOString() })
+          .eq("id", 1);
+
+        if (error) {
+          showToast("Erro ao publicar aparência: " + error.message, "error");
+          return;
+        }
+
+        await supabaseClient.from("moderation_logs").insert({
+          actor_id: currentProfile.id,
+          actor_username: currentProfile.username,
+          action_type: "EDITOR_DESIGN",
+          details: `Publicou nova identidade visual do portal ("${payload.portal_title}").`
+        });
+
+        applyPortalAppearance(payload);
+        showToast("Identidade visual publicada no Supabase para todos os usuários!", "success");
+        await loadAdminModule();
       });
 
       initSupabase();
