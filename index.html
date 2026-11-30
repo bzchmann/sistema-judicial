@@ -434,8 +434,8 @@
           </button>
           <button type="button" data-section="social" class="nav-item">
             <i data-lucide="messages-square" class="w-4 h-4"></i>
-            <span>Amigos e Mensagens</span>
-            <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-gray-300">Etapa 5</span>
+            <span>Amigos, Chat e Avisos</span>
+            <span id="navUnreadBadge" class="hidden ml-auto text-[10px] font-mono-code px-1.5 py-0.5 rounded-full bg-amber-500 text-slate-950 font-bold">0</span>
           </button>
           <button id="navAdminItem" type="button" data-section="admin" class="nav-item hidden">
             <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i>
@@ -527,15 +527,9 @@
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
                   <label for="profRole" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
-                    Cargo / Atuação
+                    Cargo Institucional (Somente Administração)
                   </label>
-                  <select id="profRole" class="portal-input auto-save-field">
-                    <option value="Cidadão">Cidadão</option>
-                    <option value="Agente">Agente</option>
-                    <option value="Advogado">Advogado</option>
-                    <option value="Promotor">Promotor</option>
-                    <option value="Juiz">Juiz</option>
-                  </select>
+                  <input id="profRole" type="text" readonly class="portal-input text-blue-200" />
                 </div>
 
                 <div>
@@ -1164,12 +1158,161 @@
           </div>
         </section>
 
-        <section id="sec-social" class="hidden portal-card p-8 text-center space-y-3">
-          <i data-lucide="messages-square" class="w-10 h-10 text-emerald-400 mx-auto"></i>
-          <h3 class="text-lg font-semibold text-white">Rede de Amigos, Mensageiro Multimídia e Notificações Realtime</h3>
-          <p class="text-sm text-gray-400 max-w-xl mx-auto">
-            Pronto para integração na <strong>Etapa 5</strong> com envio de texto, imagens, PDFs e gravação de áudio via <code>MediaRecorder</code>.
-          </p>
+        <section id="sec-social" class="hidden space-y-6">
+          <!-- Sub-navegação da Etapa 5 -->
+          <div class="portal-card px-5 pt-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap gap-2">
+              <button type="button" data-soc-tab="chat" class="subtab-btn active flex items-center gap-1.5">
+                <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                Mensageiro Privado
+              </button>
+              <button type="button" data-soc-tab="friends" class="subtab-btn flex items-center gap-1.5">
+                <i data-lucide="users" class="w-3.5 h-3.5"></i>
+                Amigos e Solicitações
+                <span id="pendingRequestsCounter" class="text-[10px] font-mono-code px-1.5 py-0.2 rounded-full bg-white/10 text-gray-200">0</span>
+              </button>
+              <button type="button" data-soc-tab="notifications" class="subtab-btn flex items-center gap-1.5">
+                <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+                Notificações Realtime
+                <span id="unreadNotifCounter" class="text-[10px] font-mono-code px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-300">0</span>
+              </button>
+            </div>
+            <button id="btnRefreshSocial" type="button" class="mb-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 flex items-center gap-1.5">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              Atualizar
+            </button>
+          </div>
+
+          <!-- 1. MENSAGEIRO PRIVADO ENTRE AMIGOS -->
+          <div id="socTab-chat" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+            <!-- Lista de Amigos para Conversa -->
+            <div class="lg:col-span-4 portal-card p-4 flex flex-col space-y-3">
+              <div class="flex items-center justify-between pb-2 border-b border-white/10">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-gray-300">Amigos Habilitados</h3>
+                <span id="chatFriendsCount" class="text-[11px] font-mono-code text-emerald-300">0</span>
+              </div>
+              <input id="chatFriendSearch" type="text" placeholder="Filtrar amigo por nome ou @..." class="portal-input !py-1.5 !text-xs" />
+              <div id="chatFriendsList" class="space-y-2 max-h-[520px] overflow-y-auto pr-1">
+                <p class="text-xs text-gray-400 py-6 text-center">Carregando contatos...</p>
+              </div>
+            </div>
+
+            <!-- Janela da Conversa Privada -->
+            <div class="lg:col-span-8 portal-card flex flex-col min-h-[560px] max-h-[72vh]">
+              <div id="chatEmptyState" class="flex-1 flex flex-col items-center justify-center p-8 text-center space-y-2">
+                <i data-lucide="messages-square" class="w-10 h-10 text-gray-500"></i>
+                <p class="text-sm font-semibold text-gray-200">Selecione um amigo para iniciar a conversa</p>
+                <p class="text-xs text-gray-400 max-w-md">
+                  As mensagens privadas são restritas a amigos aceitos, com suporte a texto, imagens (PNG/JPG/WebP), PDFs e áudios gravados ou anexados.
+                </p>
+              </div>
+
+              <div id="chatActiveWorkspace" class="hidden flex-1 flex flex-col min-h-0">
+                <!-- Cabeçalho do Chat -->
+                <div class="px-5 py-3.5 border-b border-white/10 flex items-center justify-between gap-3 bg-slate-950/40">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <img id="activeChatAvatar" src="" alt="Contato" class="w-10 h-10 rounded-full object-cover border border-white/15 bg-slate-900 shrink-0" />
+                    <div class="min-w-0">
+                      <p id="activeChatName" class="text-sm font-bold text-white truncate">—</p>
+                      <p id="activeChatMeta" class="font-mono-code text-[11px] text-amber-300 truncate">@—</p>
+                    </div>
+                  </div>
+                  <button id="btnUnfriendFromChat" type="button" class="px-2.5 py-1 rounded-lg text-[11px] text-red-300 hover:bg-red-950/60 border border-red-800/30">
+                    Desfazer Amizade
+                  </button>
+                </div>
+
+                <!-- Histórico de Mensagens -->
+                <div id="chatMessagesFeed" class="flex-1 p-5 overflow-y-auto space-y-3"></div>
+
+                <!-- Barra de Edição de Mensagem (quando ativa) -->
+                <div id="editMessageBar" class="hidden px-4 py-2 bg-blue-950/60 border-t border-blue-700/40 flex items-center justify-between gap-2 text-xs">
+                  <span class="text-blue-200">Editando mensagem selecionada...</span>
+                  <div class="flex items-center gap-2">
+                    <button id="btnSaveEditedMsg" type="button" class="btn-primary !py-1 !px-2.5 !text-[11px]">Salvar Edição</button>
+                    <button id="btnCancelEditMsg" type="button" class="text-gray-300 hover:text-white text-[11px]">Cancelar</button>
+                  </div>
+                </div>
+
+                <!-- Prévia de Anexo / Áudio antes do Envio -->
+                <div id="chatAttachmentPreviewBar" class="hidden px-4 py-2 bg-amber-950/40 border-t border-amber-600/30 flex items-center justify-between gap-2 text-xs">
+                  <span id="chatAttachmentPreviewLabel" class="text-amber-200 truncate">—</span>
+                  <button id="btnClearChatAttachment" type="button" class="text-red-300 hover:underline text-[11px] shrink-0">Remover anexo</button>
+                </div>
+
+                <!-- Formulário de Envio + Gravação de Áudio -->
+                <form id="sendMessageForm" class="p-3.5 border-t border-white/10 bg-slate-950/50 space-y-2.5">
+                  <div class="flex items-center gap-2">
+                    <input id="chatMessageInput" type="text" placeholder="Digite uma mensagem privada..." class="portal-input !py-2 !text-xs flex-1" />
+
+                    <label for="chatFileInput" title="Anexar imagem (PNG/JPG/WebP), PDF ou áudio" class="p-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 cursor-pointer shrink-0">
+                      <i data-lucide="paperclip" class="w-4 h-4"></i>
+                    </label>
+                    <input id="chatFileInput" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,.webm,.ogg,.mp3,.mp4,.m4a" class="hidden" />
+
+                    <button id="btnRecordAudio" type="button" title="Gravar áudio pelo microfone" class="p-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-amber-300 flex items-center gap-1 text-xs shrink-0">
+                      <i data-lucide="mic" class="w-4 h-4"></i>
+                      <span id="audioRecordTimer" class="hidden font-mono-code text-[11px] text-red-400">00:00</span>
+                    </button>
+
+                    <button id="btnSendMessage" type="submit" class="btn-accent !py-2 !px-3.5 !text-xs flex items-center gap-1.5 shrink-0">
+                      <i data-lucide="send" class="w-3.5 h-3.5"></i>
+                      Enviar
+                    </button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          </div>
+
+          <!-- 2. AMIGOS, SOLICITAÇÕES E DIRETÓRIO DE MEMBROS -->
+          <div id="socTab-friends" class="hidden grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <div class="lg:col-span-5 space-y-5">
+              <!-- Solicitações Recebidas -->
+              <div class="portal-card p-5 space-y-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                  <i data-lucide="user-plus" class="w-4 h-4"></i>
+                  Solicitações Recebidas
+                </h3>
+                <div id="incomingRequestsList" class="space-y-2.5"></div>
+              </div>
+
+              <!-- Solicitações Enviadas -->
+              <div class="portal-card p-5 space-y-3">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-blue-300 flex items-center gap-1.5">
+                  <i data-lucide="clock" class="w-4 h-4"></i>
+                  Solicitações Enviadas
+                </h3>
+                <div id="outgoingRequestsList" class="space-y-2.5"></div>
+              </div>
+            </div>
+
+            <!-- Diretório para Buscar e Adicionar Amigos -->
+            <div class="lg:col-span-7 portal-card p-5 space-y-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-white/10">
+                <div>
+                  <h3 class="text-sm font-bold text-white">Diretório de Membros do Portal</h3>
+                  <p class="text-xs text-gray-400">Pesquise por nome ou @usuario para enviar solicitação de amizade.</p>
+                </div>
+                <input id="directorySearchInput" type="text" placeholder="Buscar @usuario ou nome..." class="portal-input !py-1.5 !text-xs sm:!w-56" />
+              </div>
+              <div id="membersDirectoryList" class="space-y-2.5 max-h-[540px] overflow-y-auto pr-1"></div>
+            </div>
+          </div>
+
+          <!-- 3. CENTRAL DE NOTIFICAÇÕES EM TEMPO REAL -->
+          <div id="socTab-notifications" class="hidden portal-card p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
+              <div>
+                <h3 class="text-sm font-bold text-white">Notificações em Tempo Real</h3>
+                <p class="text-xs text-gray-400">Atualizações automáticas via Supabase Realtime sobre amizades, mensagens e processos.</p>
+              </div>
+              <button id="btnMarkAllNotificationsRead" type="button" class="px-3 py-1.5 rounded-lg text-xs bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200">
+                Marcar Todas como Lidas
+              </button>
+            </div>
+            <div id="notificationsFeedList" class="space-y-2.5"></div>
+          </div>
         </section>
 
         <section id="sec-admin" class="hidden portal-card p-8 text-center space-y-3">
@@ -1198,8 +1341,10 @@
     let autoSaveTimer = null;
 
     function getStoredSupabaseConfig() {
-      const url = (localStorage.getItem("pj_supabase_url") || DEFAULT_SUPABASE_URL || "").trim();
-      const key = (localStorage.getItem("pj_supabase_anon_key") || DEFAULT_SUPABASE_ANON_KEY || "").trim();
+      const savedUrl = (localStorage.getItem("pj_supabase_url") || "").trim();
+      const savedKey = (localStorage.getItem("pj_supabase_anon_key") || "").trim();
+      const url = savedUrl.startsWith("https://") ? savedUrl : DEFAULT_SUPABASE_URL.trim();
+      const key = savedKey.length > 20 ? savedKey : DEFAULT_SUPABASE_ANON_KEY.trim();
       return { url, key };
     }
 
@@ -1277,7 +1422,7 @@
       const base = (fullName || "")
         .toLowerCase()
         .normalize("NFD")
-        .replace(/[̀-ͯ]/g, "")
+        .replace(/[\u0300-\u036f]/g, "")
         .replace(/[^a-z0-9_]+/g, "_")
         .replace(/^_+|_+$/g, "");
       if (base.length < 3) return "@membro_portal";
@@ -1458,18 +1603,35 @@
     // =========================================================================
     // CARREGAMENTO E EDIÇÃO DO PERFIL (AUTO-SAVE + UPLOAD DE AVATAR)
     // =========================================================================
-    async function loadAuthenticatedWorkspace(user) {
-      currentUser = user;
-      const { data: profile, error } = await supabaseClient
-        .from("profiles")
-        .select("*")
-        .eq("id", user.id)
-        .single();
+    let isLoadingWorkspace = false;
 
-      if (error || !profile) {
-        showToast("Não foi possível carregar o perfil do usuário.", "error");
+    async function fetchProfileWithRetry(userId, attempts = 4) {
+      for (let i = 0; i < attempts; i++) {
+        const { data, error } = await supabaseClient
+          .from("profiles")
+          .select("*")
+          .eq("id", userId)
+          .maybeSingle();
+        if (!error && data) return { profile: data, error: null };
+        if (i < attempts - 1) await new Promise(r => setTimeout(r, 400));
+      }
+      return { profile: null, error: new Error("Perfil ainda não disponível no banco.") };
+    }
+
+    async function loadAuthenticatedWorkspace(user) {
+      if (isLoadingWorkspace) return;
+      if (currentUser?.id === user.id && currentProfile && !document.getElementById("appShell").classList.contains("hidden")) {
         return;
       }
+      isLoadingWorkspace = true;
+      try {
+        currentUser = user;
+        const { profile, error } = await fetchProfileWithRetry(user.id);
+
+        if (error || !profile) {
+          showToast("Não foi possível carregar o perfil do usuário. Verifique se o SQL da Etapa 1 foi executado.", "error");
+          return;
+        }
 
       if (profile.is_banned) {
         await supabaseClient.auth.signOut();
@@ -1488,11 +1650,15 @@
       if (appearance) applyPortalAppearance(appearance);
 
       await renderProfileUI();
-      await Promise.all([loadCasesModule(), loadLibraryModule()]);
+      await Promise.all([loadCasesModule(), loadLibraryModule(), loadSocialModule()]);
+      subscribeSocialRealtime();
 
-      document.getElementById("authView").classList.add("hidden");
-      document.getElementById("appShell").classList.remove("hidden");
-      lucide.createIcons();
+        document.getElementById("authView").classList.add("hidden");
+        document.getElementById("appShell").classList.remove("hidden");
+        lucide.createIcons();
+      } finally {
+        isLoadingWorkspace = false;
+      }
     }
 
     async function renderProfileUI() {
@@ -1549,7 +1715,6 @@
       if (!supabaseClient || !currentProfile) return;
 
       const fullName = document.getElementById("profFullName").value.trim();
-      const role = document.getElementById("profRole").value;
       const oabOrReg = document.getElementById("profRegistration").value.trim();
       const phone = document.getElementById("profPhone").value.trim();
       const institution = document.getElementById("profInstitution").value.trim();
@@ -1566,7 +1731,6 @@
         .from("profiles")
         .update({
           full_name: fullName,
-          role: role,
           oab_or_registration: oabOrReg,
           phone: phone,
           institution: institution,
@@ -1683,6 +1847,8 @@
         loadCasesModule();
       } else if (sectionKey === "library") {
         loadLibraryModule();
+      } else if (sectionKey === "social") {
+        loadSocialModule();
       }
     }
 
@@ -1832,11 +1998,13 @@
     }
 
     function switchCaseSubtab(tabName) {
-      document.querySelectorAll(".subtab-btn").forEach(btn => {
+      if (!tabName) return;
+      document.querySelectorAll("[data-case-tab]").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.caseTab === tabName);
       });
       ["filings", "movements", "participants"].forEach(t => {
-        document.getElementById(`caseTab-${t}`).classList.toggle("hidden", t !== tabName);
+        const el = document.getElementById(`caseTab-${t}`);
+        if (el) el.classList.toggle("hidden", t !== tabName);
       });
     }
 
@@ -2574,6 +2742,668 @@
     }
 
     // =========================================================================
+    // ETAPA 5: AMIGOS, MENSAGEIRO MULTIMÍDIA (MEDIA RECORDER) E NOTIFICAÇÕES RT
+    // =========================================================================
+    let friendshipsCache = [];
+    let allDirectoryCache = [];
+    let activeChatFriendId = null;
+    let chatMessagesCache = [];
+    let notificationsCache = [];
+    let editingMessageId = null;
+    let pendingMediaFile = null;
+    let pendingAudioDuration = null;
+    let mediaRecorderInstance = null;
+    let audioChunksBuffer = [];
+    let audioTimerInterval = null;
+    let audioRecordSeconds = 0;
+    let socialRealtimeChannel = null;
+
+    function switchSocialSubtab(tabName) {
+      if (!tabName) return;
+      document.querySelectorAll("[data-soc-tab]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.socTab === tabName);
+      });
+      ["chat", "friends", "notifications"].forEach(t => {
+        const el = document.getElementById(`socTab-${t}`);
+        if (!el) return;
+        const isActive = t === tabName;
+        el.classList.toggle("hidden", !isActive);
+        if (t === "chat" || t === "friends") {
+          el.classList.toggle("grid", isActive);
+        }
+      });
+    }
+
+    function getAcceptedFriendIds() {
+      if (!currentProfile) return [];
+      return friendshipsCache
+        .filter(f => f.status === "accepted" && (f.requester_id === currentProfile.id || f.addressee_id === currentProfile.id))
+        .map(f => (f.requester_id === currentProfile.id ? f.addressee_id : f.requester_id));
+    }
+
+    async function loadSocialModule() {
+      if (!supabaseClient || !currentProfile) return;
+
+      const [profRes, friendRes, notifRes] = await Promise.all([
+        supabaseClient.from("profiles").select("id, full_name, username, role, institution, bio, avatar_path, is_banned, updated_at").eq("is_banned", false).order("full_name", { ascending: true }),
+        supabaseClient.from("friendships").select("*").or(`requester_id.eq.${currentProfile.id},addressee_id.eq.${currentProfile.id}`).order("created_at", { ascending: false }),
+        supabaseClient.from("notifications").select("*").eq("user_id", currentProfile.id).order("created_at", { ascending: false }).limit(60)
+      ]);
+
+      if (!profRes.error && profRes.data) allDirectoryCache = profRes.data;
+      if (!friendRes.error && friendRes.data) friendshipsCache = friendRes.data;
+      if (!notifRes.error && notifRes.data) notificationsCache = notifRes.data;
+
+      renderFriendsAndDirectory();
+      renderChatFriendsSidebar();
+      renderNotificationsList();
+
+      if (activeChatFriendId && getAcceptedFriendIds().includes(activeChatFriendId)) {
+        await loadConversationMessages(activeChatFriendId);
+      } else {
+        activeChatFriendId = null;
+        document.getElementById("chatEmptyState").classList.remove("hidden");
+        document.getElementById("chatActiveWorkspace").classList.add("hidden");
+      }
+
+      lucide.createIcons();
+    }
+
+    function renderFriendsAndDirectory() {
+      if (!currentProfile) return;
+
+      const incoming = friendshipsCache.filter(f => f.addressee_id === currentProfile.id && f.status === "pending");
+      const outgoing = friendshipsCache.filter(f => f.requester_id === currentProfile.id && f.status === "pending");
+
+      document.getElementById("pendingRequestsCounter").textContent = incoming.length;
+
+      const incEl = document.getElementById("incomingRequestsList");
+      if (incoming.length === 0) {
+        incEl.innerHTML = `<p class="text-xs text-gray-400">Nenhuma solicitação pendente.</p>`;
+      } else {
+        incEl.innerHTML = incoming.map(req => {
+          const sender = allDirectoryCache.find(p => p.id === req.requester_id);
+          return `
+            <div class="p-3 rounded-lg bg-slate-950/60 border border-white/10 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-bold text-white truncate">${escapeHtml(sender?.full_name || "Membro")}</p>
+                <p class="font-mono-code text-[11px] text-amber-300 truncate">@${escapeHtml(sender?.username || "usuario")} • ${escapeHtml(sender?.role || "")}</p>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <button type="button" data-accept-req="${req.id}" data-req-user="${req.requester_id}" class="btn-primary !py-1 !px-2.5 !text-[11px]">Aceitar</button>
+                <button type="button" data-decline-req="${req.id}" class="px-2.5 py-1 rounded text-[11px] text-gray-300 hover:bg-white/10 border border-white/10">Recusar</button>
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        incEl.querySelectorAll("[data-accept-req]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const reqId = btn.dataset.acceptReq;
+            const reqUser = btn.dataset.reqUser;
+            const { error } = await supabaseClient.from("friendships").update({ status: "accepted", updated_at: new Date().toISOString() }).eq("id", reqId);
+            if (error) { showToast("Erro ao aceitar solicitação: " + error.message, "error"); return; }
+            await supabaseClient.rpc("send_user_notification", {
+              p_target_user_id: reqUser,
+              p_category: "Amizade",
+              p_title: "Solicitação de amizade aceita",
+              p_message: `@${currentProfile.username} aceitou seu convite de amizade.`,
+              p_link_target: "social"
+            });
+            showToast("Amizade confirmada! Você já pode enviar mensagens privadas.", "success");
+            await loadSocialModule();
+          });
+        });
+
+        incEl.querySelectorAll("[data-decline-req]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const { error } = await supabaseClient.from("friendships").update({ status: "declined", updated_at: new Date().toISOString() }).eq("id", btn.dataset.declineReq);
+            if (error) { showToast("Erro ao recusar: " + error.message, "error"); return; }
+            showToast("Solicitação recusada.", "info");
+            await loadSocialModule();
+          });
+        });
+      }
+
+      const outEl = document.getElementById("outgoingRequestsList");
+      if (outgoing.length === 0) {
+        outEl.innerHTML = `<p class="text-xs text-gray-400">Nenhuma solicitação enviada aguardando resposta.</p>`;
+      } else {
+        outEl.innerHTML = outgoing.map(req => {
+          const target = allDirectoryCache.find(p => p.id === req.addressee_id);
+          return `
+            <div class="p-3 rounded-lg bg-slate-950/60 border border-white/10 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="text-xs font-semibold text-white truncate">${escapeHtml(target?.full_name || "Membro")}</p>
+                <p class="font-mono-code text-[11px] text-blue-300 truncate">@${escapeHtml(target?.username || "usuario")}</p>
+              </div>
+              <button type="button" data-cancel-req="${req.id}" class="px-2.5 py-1 rounded text-[11px] text-red-300 hover:bg-red-950/60 border border-red-800/30">Cancelar</button>
+            </div>
+          `;
+        }).join("");
+
+        outEl.querySelectorAll("[data-cancel-req]").forEach(btn => {
+          btn.addEventListener("click", async () => {
+            const { error } = await supabaseClient.from("friendships").delete().eq("id", btn.dataset.cancelReq);
+            if (error) { showToast("Erro ao cancelar solicitação: " + error.message, "error"); return; }
+            showToast("Solicitação cancelada.", "info");
+            await loadSocialModule();
+          });
+        });
+      }
+
+      const dirSearch = (document.getElementById("directorySearchInput")?.value || "").toLowerCase().trim().replace(/^@/, "");
+      const others = allDirectoryCache.filter(p => {
+        if (p.id === currentProfile.id) return false;
+        if (!dirSearch) return true;
+        return p.full_name.toLowerCase().includes(dirSearch) ||
+          p.username.toLowerCase().includes(dirSearch) ||
+          p.role.toLowerCase().includes(dirSearch);
+      });
+
+      const dirEl = document.getElementById("membersDirectoryList");
+      dirEl.innerHTML = others.map(m => {
+        const existing = friendshipsCache.find(f =>
+          (f.requester_id === currentProfile.id && f.addressee_id === m.id) ||
+          (f.addressee_id === currentProfile.id && f.requester_id === m.id)
+        );
+
+        let actionHtml = "";
+        if (existing?.status === "accepted") {
+          actionHtml = `<button type="button" data-open-dm="${m.id}" class="btn-accent !py-1 !px-2.5 !text-[11px]">Mensagem</button>`;
+        } else if (existing?.status === "pending" && existing.requester_id === currentProfile.id) {
+          actionHtml = `<span class="text-[11px] text-amber-300 font-mono-code">Pendente</span>`;
+        } else if (existing?.status === "pending" && existing.addressee_id === currentProfile.id) {
+          actionHtml = `<button type="button" data-quick-accept="${existing.id}" data-req-user="${m.id}" class="btn-primary !py-1 !px-2.5 !text-[11px]">Aceitar</button>`;
+        } else {
+          actionHtml = `<button type="button" data-add-friend="${m.id}" class="btn-primary !py-1 !px-2.5 !text-[11px]">Adicionar</button>`;
+        }
+
+        return `
+          <div class="p-3 rounded-lg bg-slate-950/60 border border-white/10 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <p class="text-xs font-bold text-white truncate">${escapeHtml(m.full_name)}</p>
+                <span class="role-badge bg-white/5 text-gray-300">${escapeHtml(m.role)}</span>
+              </div>
+              <p class="font-mono-code text-[11px] text-amber-300 truncate">@${escapeHtml(m.username)}</p>
+              ${m.institution ? `<p class="text-[11px] text-gray-400 truncate">${escapeHtml(m.institution)}</p>` : ""}
+            </div>
+            <div class="shrink-0">${actionHtml}</div>
+          </div>
+        `;
+      }).join("") || `<p class="text-xs text-gray-400 text-center py-6">Nenhum membro encontrado.</p>`;
+
+      dirEl.querySelectorAll("[data-add-friend]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const targetId = btn.dataset.addFriend;
+          const { error } = await supabaseClient.from("friendships").insert({
+            requester_id: currentProfile.id,
+            addressee_id: targetId,
+            status: "pending"
+          });
+          if (error) { showToast("Erro ao enviar solicitação: " + error.message, "error"); return; }
+          await supabaseClient.rpc("send_user_notification", {
+            p_target_user_id: targetId,
+            p_category: "Amizade",
+            p_title: "Nova solicitação de amizade",
+            p_message: `${currentProfile.full_name} (@${currentProfile.username}) enviou um convite de amizade.`,
+            p_link_target: "social"
+          });
+          showToast("Solicitação de amizade enviada!", "success");
+          await loadSocialModule();
+        });
+      });
+
+      dirEl.querySelectorAll("[data-open-dm]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          switchSocialSubtab("chat");
+          await selectChatFriend(btn.dataset.openDm);
+        });
+      });
+
+      dirEl.querySelectorAll("[data-quick-accept]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          await supabaseClient.from("friendships").update({ status: "accepted", updated_at: new Date().toISOString() }).eq("id", btn.dataset.quickAccept);
+          await supabaseClient.rpc("send_user_notification", {
+            p_target_user_id: btn.dataset.reqUser,
+            p_category: "Amizade",
+            p_title: "Solicitação de amizade aceita",
+            p_message: `@${currentProfile.username} aceitou seu convite de amizade.`,
+            p_link_target: "social"
+          });
+          await loadSocialModule();
+        });
+      });
+    }
+
+    function renderChatFriendsSidebar() {
+      const friendIds = getAcceptedFriendIds();
+      const filter = (document.getElementById("chatFriendSearch")?.value || "").toLowerCase().trim().replace(/^@/, "");
+
+      const friends = friendIds
+        .map(id => allDirectoryCache.find(p => p.id === id))
+        .filter(Boolean)
+        .filter(f => !filter || f.full_name.toLowerCase().includes(filter) || f.username.toLowerCase().includes(filter));
+
+      document.getElementById("chatFriendsCount").textContent = friends.length;
+      const listEl = document.getElementById("chatFriendsList");
+
+      if (friends.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-gray-400 py-6 text-center">Nenhum amigo habilitado no momento. Acesse "Amigos e Solicitações" para adicionar membros.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = friends.map(f => {
+        const active = f.id === activeChatFriendId;
+        const lastSeenDate = f.updated_at ? new Date(f.updated_at).toLocaleDateString("pt-BR") : "";
+        return `
+          <button type="button" data-select-friend="${f.id}"
+            class="w-full text-left p-3 rounded-lg border transition flex items-center gap-3 ${
+              active ? "bg-blue-950/60 border-amber-500/60" : "bg-slate-950/50 border-white/10 hover:border-white/25"
+            }">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0" title="Membro ativo"></span>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-bold text-white truncate">${escapeHtml(f.full_name)}</p>
+              <p class="font-mono-code text-[11px] text-amber-300 truncate">@${escapeHtml(f.username)}</p>
+              <p class="text-[10px] text-gray-400 truncate">${escapeHtml(f.role)} • Atividade: ${lastSeenDate}</p>
+            </div>
+          </button>
+        `;
+      }).join("");
+
+      listEl.querySelectorAll("[data-select-friend]").forEach(btn => {
+        btn.addEventListener("click", () => selectChatFriend(btn.dataset.selectFriend));
+      });
+    }
+
+    async function selectChatFriend(friendId) {
+      activeChatFriendId = friendId;
+      editingMessageId = null;
+      document.getElementById("editMessageBar").classList.add("hidden");
+      renderChatFriendsSidebar();
+
+      const friend = allDirectoryCache.find(p => p.id === friendId);
+      if (!friend) return;
+
+      document.getElementById("chatEmptyState").classList.add("hidden");
+      document.getElementById("chatActiveWorkspace").classList.remove("hidden");
+      document.getElementById("activeChatAvatar").src = await resolveAvatarUrl(friend);
+      document.getElementById("activeChatName").textContent = friend.full_name;
+      document.getElementById("activeChatMeta").textContent = `@${friend.username} • ${friend.role}`;
+
+      await loadConversationMessages(friendId);
+    }
+
+    async function loadConversationMessages(friendId) {
+      if (!supabaseClient || !currentProfile || !friendId) return;
+
+      const { data, error } = await supabaseClient
+        .from("direct_messages")
+        .select("*")
+        .or(`and(sender_id.eq.${currentProfile.id},recipient_id.eq.${friendId}),and(sender_id.eq.${friendId},recipient_id.eq.${currentProfile.id})`)
+        .order("created_at", { ascending: true });
+
+      if (error) {
+        showToast("Erro ao carregar mensagens: " + error.message, "error");
+        return;
+      }
+
+      chatMessagesCache = data || [];
+      await renderMessagesFeed();
+    }
+
+    async function renderMessagesFeed() {
+      const feed = document.getElementById("chatMessagesFeed");
+      if (!feed) return;
+
+      if (chatMessagesCache.length === 0) {
+        feed.innerHTML = `<p class="text-xs text-gray-400 text-center py-10">Nenhuma mensagem trocada nesta conversa ainda.</p>`;
+        return;
+      }
+
+      const cards = await Promise.all(chatMessagesCache.map(async msg => {
+        const isMine = msg.sender_id === currentProfile.id;
+        const sender = allDirectoryCache.find(p => p.id === msg.sender_id);
+        const timeStr = new Date(msg.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+
+        if (msg.deleted_at) {
+          return `
+            <div class="flex ${isMine ? "justify-end" : "justify-start"}">
+              <div class="max-w-md px-3.5 py-2 rounded-xl bg-white/[0.02] border border-white/5 text-xs italic text-gray-500">
+                Mensagem apagada por @${escapeHtml(sender?.username || "membro")} às ${timeStr}.
+              </div>
+            </div>
+          `;
+        }
+
+        let mediaBlock = "";
+        if (msg.media_path) {
+          const { data: signed } = await supabaseClient.storage.from("chat-media").createSignedUrl(msg.media_path, 900);
+          const url = signed?.signedUrl || "";
+
+          if (msg.message_type === "image" && url) {
+            mediaBlock = `
+              <div class="mt-2">
+                <a href="${url}" target="_blank" rel="noopener noreferrer">
+                  <img src="${url}" alt="${escapeHtml(msg.media_name || "Imagem")}" class="max-h-64 rounded-lg border border-white/15 object-contain bg-black/40" />
+                </a>
+              </div>
+            `;
+          } else if (msg.message_type === "pdf" && url) {
+            mediaBlock = `
+              <div class="mt-2 p-2.5 rounded-lg bg-slate-950/70 border border-white/10 flex items-center justify-between gap-2 text-xs">
+                <span class="truncate text-amber-200 flex items-center gap-1.5">
+                  <i data-lucide="file-text" class="w-4 h-4 shrink-0"></i>
+                  ${escapeHtml(msg.media_name || "documento.pdf")}
+                </span>
+                <div class="flex items-center gap-2 shrink-0">
+                  <a href="${url}" target="_blank" rel="noopener noreferrer" class="text-blue-300 hover:underline">Visualizar</a>
+                  <a href="${url}" download="${escapeHtml(msg.media_name || "documento.pdf")}" class="text-amber-300 hover:underline">Baixar</a>
+                </div>
+              </div>
+            `;
+          } else if (msg.message_type === "audio" && url) {
+            const durLabel = msg.media_duration_sec ? ` (${msg.media_duration_sec}s)` : "";
+            mediaBlock = `
+              <div class="mt-2 space-y-1">
+                <audio controls src="${url}" class="w-full max-w-xs h-9"></audio>
+                <span class="text-[10px] font-mono-code text-gray-300 block">Áudio${durLabel} • ${escapeHtml(msg.media_name || "gravacao.webm")}</span>
+              </div>
+            `;
+          }
+        }
+
+        return `
+          <div class="flex ${isMine ? "justify-end" : "justify-start"}">
+            <div class="max-w-lg rounded-2xl px-4 py-2.5 border ${
+              isMine
+                ? "bg-blue-950/70 border-blue-700/40 text-white"
+                : "bg-slate-900/90 border-white/10 text-gray-100"
+            }">
+              <div class="flex items-center justify-between gap-4 text-[10px] text-gray-400 mb-1">
+                <span class="font-mono-code text-amber-300">@${escapeHtml(sender?.username || "membro")}</span>
+                <span>
+                  ${timeStr}
+                  ${msg.edited_at ? `<strong class="text-blue-300 ml-1">• Editada</strong>` : ""}
+                </span>
+              </div>
+              ${msg.body ? `<p class="text-xs leading-relaxed whitespace-pre-line break-words">${escapeHtml(msg.body)}</p>` : ""}
+              ${mediaBlock}
+              ${isMine ? `
+                <div class="mt-2 pt-1.5 border-t border-white/10 flex justify-end gap-3 text-[11px]">
+                  ${msg.message_type === "text" || msg.body ? `<button type="button" data-edit-msg="${msg.id}" class="text-blue-300 hover:underline">Editar</button>` : ""}
+                  <button type="button" data-del-msg="${msg.id}" class="text-red-300 hover:underline">Apagar</button>
+                </div>
+              ` : ""}
+            </div>
+          </div>
+        `;
+      }));
+
+      feed.innerHTML = cards.join("");
+      feed.scrollTop = feed.scrollHeight;
+      lucide.createIcons();
+
+      feed.querySelectorAll("[data-edit-msg]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const msg = chatMessagesCache.find(m => m.id === btn.dataset.editMsg);
+          if (!msg) return;
+          editingMessageId = msg.id;
+          document.getElementById("chatMessageInput").value = msg.body || "";
+          document.getElementById("chatMessageInput").focus();
+          document.getElementById("editMessageBar").classList.remove("hidden");
+        });
+      });
+
+      feed.querySelectorAll("[data-del-msg]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          const { error } = await supabaseClient
+            .from("direct_messages")
+            .update({ deleted_at: new Date().toISOString(), body: "" })
+            .eq("id", btn.dataset.delMsg);
+          if (error) { showToast("Erro ao apagar mensagem: " + error.message, "error"); return; }
+          await loadConversationMessages(activeChatFriendId);
+        });
+      });
+    }
+
+    function setPendingChatFile(file, durationSec = null) {
+      if (!file) return;
+      if (file.size > 25 * 1024 * 1024) {
+        showToast("O arquivo excede o limite de 25 MB.", "error");
+        return;
+      }
+      pendingMediaFile = file;
+      pendingAudioDuration = durationSec;
+      const bar = document.getElementById("chatAttachmentPreviewBar");
+      bar.classList.remove("hidden");
+      document.getElementById("chatAttachmentPreviewLabel").textContent =
+        `Anexo pronto: ${file.name} (${(file.size / 1024).toFixed(1)} KB)${durationSec ? ` • ${durationSec}s` : ""}`;
+    }
+
+    function clearPendingChatFile() {
+      pendingMediaFile = null;
+      pendingAudioDuration = null;
+      document.getElementById("chatFileInput").value = "";
+      document.getElementById("chatAttachmentPreviewBar").classList.add("hidden");
+    }
+
+    function detectMessageType(file) {
+      if (!file) return "text";
+      if (file.type.startsWith("image/")) return "image";
+      if (file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf")) return "pdf";
+      if (file.type.startsWith("audio/")) return "audio";
+      return "text";
+    }
+
+    async function handleSendDirectMessage(e) {
+      e.preventDefault();
+      if (!supabaseClient || !currentProfile || !activeChatFriendId) return;
+
+      const bodyText = document.getElementById("chatMessageInput").value.trim();
+
+      // Modo edição de mensagem existente
+      if (editingMessageId) {
+        if (!bodyText) { showToast("A mensagem editada não pode ficar vazia.", "warning"); return; }
+        const { error } = await supabaseClient
+          .from("direct_messages")
+          .update({ body: bodyText, edited_at: new Date().toISOString() })
+          .eq("id", editingMessageId);
+        if (error) { showToast("Erro ao editar mensagem: " + error.message, "error"); return; }
+        editingMessageId = null;
+        document.getElementById("editMessageBar").classList.add("hidden");
+        document.getElementById("chatMessageInput").value = "";
+        await loadConversationMessages(activeChatFriendId);
+        return;
+      }
+
+      if (!bodyText && !pendingMediaFile) {
+        showToast("Digite uma mensagem ou anexe um arquivo/áudio.", "warning");
+        return;
+      }
+
+      const btn = document.getElementById("btnSendMessage");
+      btn.disabled = true;
+
+      let msgType = "text";
+      let mediaPath = null;
+      let mediaName = null;
+      let mediaMime = null;
+
+      if (pendingMediaFile) {
+        msgType = detectMessageType(pendingMediaFile);
+        const safeName = pendingMediaFile.name.replace(/[^a-zA-Z0-9._-]+/g, "_");
+        mediaPath = `${currentProfile.id}/${activeChatFriendId}/${Date.now()}_${safeName}`;
+
+        const { error: upErr } = await supabaseClient.storage
+          .from("chat-media")
+          .upload(mediaPath, pendingMediaFile, { contentType: pendingMediaFile.type || "application/octet-stream" });
+
+        if (upErr) {
+          btn.disabled = false;
+          showToast("Erro ao enviar mídia: " + upErr.message, "error");
+          return;
+        }
+        mediaName = pendingMediaFile.name;
+        mediaMime = pendingMediaFile.type;
+      }
+
+      const { error } = await supabaseClient.from("direct_messages").insert({
+        sender_id: currentProfile.id,
+        recipient_id: activeChatFriendId,
+        message_type: msgType,
+        body: bodyText,
+        media_path: mediaPath,
+        media_name: mediaName,
+        media_mime: mediaMime,
+        media_duration_sec: pendingAudioDuration
+      });
+
+      btn.disabled = false;
+
+      if (error) {
+        showToast("Falha ao enviar mensagem: " + error.message, "error");
+        return;
+      }
+
+      await supabaseClient.rpc("send_user_notification", {
+        p_target_user_id: activeChatFriendId,
+        p_category: "Mensagem",
+        p_title: `Nova mensagem de @${currentProfile.username}`,
+        p_message: bodyText || `Enviou um anexo (${msgType}).`,
+        p_link_target: "social"
+      });
+
+      document.getElementById("chatMessageInput").value = "";
+      clearPendingChatFile();
+      await loadConversationMessages(activeChatFriendId);
+    }
+
+    async function toggleAudioRecording() {
+      const timerEl = document.getElementById("audioRecordTimer");
+
+      if (mediaRecorderInstance && mediaRecorderInstance.state === "recording") {
+        mediaRecorderInstance.stop();
+        clearInterval(audioTimerInterval);
+        timerEl.classList.add("hidden");
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === "undefined") {
+        showToast("Gravação de áudio não suportada neste navegador.", "warning");
+        return;
+      }
+
+      try {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioChunksBuffer = [];
+        audioRecordSeconds = 0;
+
+        mediaRecorderInstance = new MediaRecorder(stream);
+        mediaRecorderInstance.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) audioChunksBuffer.push(ev.data);
+        };
+        mediaRecorderInstance.onstop = () => {
+          stream.getTracks().forEach(t => t.stop());
+          const mime = mediaRecorderInstance.mimeType || "audio/webm";
+          const blob = new Blob(audioChunksBuffer, { type: mime });
+          const ext = mime.includes("ogg") ? "ogg" : mime.includes("mp4") ? "m4a" : "webm";
+          const file = new File([blob], `audio_${Date.now()}.${ext}`, { type: mime });
+          setPendingChatFile(file, Math.max(1, audioRecordSeconds));
+        };
+
+        mediaRecorderInstance.start();
+        timerEl.textContent = "00:00";
+        timerEl.classList.remove("hidden");
+        showToast("Gravando áudio... Clique no microfone novamente para encerrar.", "info");
+
+        audioTimerInterval = setInterval(() => {
+          audioRecordSeconds += 1;
+          const mins = String(Math.floor(audioRecordSeconds / 60)).padStart(2, "0");
+          const secs = String(audioRecordSeconds % 60).padStart(2, "0");
+          timerEl.textContent = `${mins}:${secs}`;
+        }, 1000);
+      } catch (err) {
+        showToast("Permissão de microfone negada ou indisponível: " + err.message, "error");
+      }
+    }
+
+    function renderNotificationsList() {
+      const unread = notificationsCache.filter(n => !n.is_read).length;
+      document.getElementById("unreadNotifCounter").textContent = unread;
+      const sideBadge = document.getElementById("navUnreadBadge");
+      if (unread > 0) {
+        sideBadge.textContent = unread;
+        sideBadge.classList.remove("hidden");
+      } else {
+        sideBadge.classList.add("hidden");
+      }
+
+      const listEl = document.getElementById("notificationsFeedList");
+      if (!listEl) return;
+
+      if (notificationsCache.length === 0) {
+        listEl.innerHTML = `<p class="text-xs text-gray-400 text-center py-6">Nenhuma notificação registrada.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = notificationsCache.map(n => `
+        <div class="p-3.5 rounded-xl border ${
+          n.is_read ? "bg-slate-950/40 border-white/5 text-gray-400" : "bg-blue-950/35 border-amber-500/30 text-white"
+        } flex items-start justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="text-[10px] font-mono-code uppercase px-2 py-0.5 rounded bg-white/10 text-amber-300">${escapeHtml(n.category)}</span>
+              <p class="text-xs font-bold">${escapeHtml(n.title)}</p>
+            </div>
+            <p class="text-xs text-gray-300">${escapeHtml(n.message)}</p>
+            <span class="text-[10px] text-gray-500">${new Date(n.created_at).toLocaleString("pt-BR")}</span>
+          </div>
+          ${!n.is_read ? `
+            <button type="button" data-read-notif="${n.id}" class="text-[11px] text-amber-300 hover:underline shrink-0">Marcar lida</button>
+          ` : `<span class="text-[10px] text-gray-500 shrink-0">Lida</span>`}
+        </div>
+      `).join("");
+
+      listEl.querySelectorAll("[data-read-notif]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          await supabaseClient.from("notifications").update({ is_read: true }).eq("id", btn.dataset.readNotif);
+          await loadSocialModule();
+        });
+      });
+    }
+
+    function subscribeSocialRealtime() {
+      if (!supabaseClient || !currentProfile) return;
+      if (socialRealtimeChannel) {
+        supabaseClient.removeChannel(socialRealtimeChannel);
+      }
+
+      socialRealtimeChannel = supabaseClient
+        .channel(`portal-social-${currentProfile.id}`)
+        .on("postgres_changes", { event: "*", schema: "public", table: "notifications", filter: `user_id=eq.${currentProfile.id}` }, async (payload) => {
+          if (payload.eventType === "INSERT" && payload.new) {
+            showToast(`${payload.new.title}: ${payload.new.message}`, "info");
+          }
+          await loadSocialModule();
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "direct_messages" }, async (payload) => {
+          const row = payload.new || payload.old;
+          if (!row) return;
+          if (row.sender_id === currentProfile.id || row.recipient_id === currentProfile.id) {
+            if (activeChatFriendId && (row.sender_id === activeChatFriendId || row.recipient_id === activeChatFriendId)) {
+              await loadConversationMessages(activeChatFriendId);
+            }
+          }
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, async () => {
+          await loadSocialModule();
+        })
+        .subscribe();
+    }
+
+    // =========================================================================
     // INICIALIZAÇÃO DE EVENTOS
     // =========================================================================
     document.addEventListener("DOMContentLoaded", async () => {
@@ -2620,6 +3450,7 @@
 
       // Logout
       document.getElementById("btnLogout").addEventListener("click", async () => {
+        if (socialRealtimeChannel && supabaseClient) { supabaseClient.removeChannel(socialRealtimeChannel); socialRealtimeChannel = null; }
         if (supabaseClient) await supabaseClient.auth.signOut();
         currentUser = null;
         currentProfile = null;
@@ -2678,7 +3509,7 @@
       document.getElementById("createCaseForm").addEventListener("submit", handleCreateCase);
       document.getElementById("addFilingForm").addEventListener("submit", handleAddFiling);
 
-      document.querySelectorAll(".subtab-btn").forEach(btn => {
+      document.querySelectorAll("[data-case-tab]").forEach(btn => {
         btn.addEventListener("click", () => switchCaseSubtab(btn.dataset.caseTab));
       });
 
@@ -2886,26 +3717,98 @@
         await loadLibraryModule();
       });
 
+      // Listeners Etapa 5: Amigos, Chat Multimídia e Notificações Realtime
+      document.querySelectorAll("[data-soc-tab]").forEach(btn => {
+        btn.addEventListener("click", () => switchSocialSubtab(btn.dataset.socTab));
+      });
+      document.getElementById("btnRefreshSocial").addEventListener("click", loadSocialModule);
+      document.getElementById("chatFriendSearch").addEventListener("input", renderChatFriendsSidebar);
+      document.getElementById("directorySearchInput").addEventListener("input", renderFriendsAndDirectory);
+
+      document.getElementById("chatFileInput").addEventListener("change", (e) => {
+        const f = e.target.files?.[0];
+        if (f) setPendingChatFile(f);
+      });
+      document.getElementById("btnClearChatAttachment").addEventListener("click", clearPendingChatFile);
+      document.getElementById("btnRecordAudio").addEventListener("click", toggleAudioRecording);
+      document.getElementById("sendMessageForm").addEventListener("submit", handleSendDirectMessage);
+
+      document.getElementById("btnCancelEditMsg").addEventListener("click", () => {
+        editingMessageId = null;
+        document.getElementById("editMessageBar").classList.add("hidden");
+        document.getElementById("chatMessageInput").value = "";
+      });
+
+      document.getElementById("btnSaveEditedMsg").addEventListener("click", async () => {
+        if (!editingMessageId) return;
+        const bodyText = document.getElementById("chatMessageInput").value.trim();
+        if (!bodyText) { showToast("Digite o novo texto da mensagem.", "warning"); return; }
+        const { error } = await supabaseClient
+          .from("direct_messages")
+          .update({ body: bodyText, edited_at: new Date().toISOString() })
+          .eq("id", editingMessageId);
+        if (error) { showToast("Erro ao salvar edição: " + error.message, "error"); return; }
+        editingMessageId = null;
+        document.getElementById("editMessageBar").classList.add("hidden");
+        document.getElementById("chatMessageInput").value = "";
+        await loadConversationMessages(activeChatFriendId);
+      });
+
+      document.getElementById("btnUnfriendFromChat").addEventListener("click", async () => {
+        if (!activeChatFriendId || !currentProfile) return;
+        const rel = friendshipsCache.find(f =>
+          f.status === "accepted" &&
+          ((f.requester_id === currentProfile.id && f.addressee_id === activeChatFriendId) ||
+           (f.addressee_id === currentProfile.id && f.requester_id === activeChatFriendId))
+        );
+        if (!rel) return;
+        const { error } = await supabaseClient.from("friendships").delete().eq("id", rel.id);
+        if (error) { showToast("Erro ao desfazer amizade: " + error.message, "error"); return; }
+        showToast("Amizade desfeita.", "info");
+        await loadSocialModule();
+      });
+
+      document.getElementById("btnMarkAllNotificationsRead").addEventListener("click", async () => {
+        if (!currentProfile) return;
+        const { error } = await supabaseClient
+          .from("notifications")
+          .update({ is_read: true })
+          .eq("user_id", currentProfile.id)
+          .eq("is_read", false);
+        if (error) { showToast("Erro ao atualizar notificações: " + error.message, "error"); return; }
+        await loadSocialModule();
+      });
+
       initSupabase();
       await bootstrapAuthListener();
     });
 
+    let authSubscription = null;
+
     async function bootstrapAuthListener() {
       if (!supabaseClient) return;
+
+      if (authSubscription) {
+        authSubscription.unsubscribe();
+        authSubscription = null;
+      }
 
       const { data: { session } } = await supabaseClient.auth.getSession();
       if (session?.user) {
         await loadAuthenticatedWorkspace(session.user);
       }
 
-      supabaseClient.auth.onAuthStateChange(async (event, session) => {
+      const { data } = supabaseClient.auth.onAuthStateChange(async (event, session) => {
         if (event === "SIGNED_IN" && session?.user) {
           await loadAuthenticatedWorkspace(session.user);
         } else if (event === "SIGNED_OUT") {
+          currentUser = null;
+          currentProfile = null;
           document.getElementById("appShell").classList.add("hidden");
           document.getElementById("authView").classList.remove("hidden");
         }
       });
+      authSubscription = data?.subscription || null;
     }
   </script>
 </body>
