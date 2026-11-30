@@ -595,6 +595,7 @@
     // =========================================================================
     // CONFIGURAÇÃO SUPABASE (APENAS CHAVE PÚBLICA ANON / PUBLISHABLE)
     // =========================================================================
+    // Se desejar deixar fixo no código para o GitHub Pages, preencha abaixo:
     const DEFAULT_SUPABASE_URL = "";
     const DEFAULT_SUPABASE_ANON_KEY = "";
 
@@ -604,9 +605,28 @@
     let autoSaveTimer = null;
 
     function getStoredSupabaseConfig() {
-      const url = localStorage.getItem("pj_supabase_url") || DEFAULT_SUPABASE_URL;
-      const key = localStorage.getItem("pj_supabase_anon_key") || DEFAULT_SUPABASE_ANON_KEY;
-      return { url: url.trim(), key: key.trim() };
+      const url = (localStorage.getItem("pj_supabase_url") || DEFAULT_SUPABASE_URL || "").trim();
+      const key = (localStorage.getItem("pj_supabase_anon_key") || DEFAULT_SUPABASE_ANON_KEY || "").trim();
+      return { url, key };
+    }
+
+    function ensureSupabaseReady() {
+      if (supabaseClient) return supabaseClient;
+      const { url, key } = getStoredSupabaseConfig();
+      if (!url || !key) return null;
+      return initSupabase();
+    }
+
+    function openConfigBanner(focusUrl = true) {
+      const { url, key } = getStoredSupabaseConfig();
+      document.getElementById("cfgSupabaseUrl").value = url;
+      document.getElementById("cfgSupabaseAnon").value = key;
+      const banner = document.getElementById("configBanner");
+      banner.classList.remove("hidden");
+      banner.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      if (focusUrl) {
+        setTimeout(() => document.getElementById("cfgSupabaseUrl").focus(), 120);
+      }
     }
 
     function initSupabase() {
@@ -616,19 +636,27 @@
       document.getElementById("cfgSupabaseAnon").value = key;
 
       if (!url || !key) {
+        supabaseClient = null;
         banner.classList.remove("hidden");
         return null;
       }
 
-      banner.classList.add("hidden");
-      supabaseClient = window.supabase.createClient(url, key, {
-        auth: {
-          persistSession: true,
-          autoRefreshToken: true,
-          detectSessionInUrl: true
-        }
-      });
-      return supabaseClient;
+      try {
+        supabaseClient = window.supabase.createClient(url, key, {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true
+          }
+        });
+        banner.classList.add("hidden");
+        return supabaseClient;
+      } catch (err) {
+        supabaseClient = null;
+        banner.classList.remove("hidden");
+        showToast("URL ou chave do Supabase inválida: " + err.message, "error");
+        return null;
+      }
     }
 
     // =========================================================================
@@ -730,10 +758,13 @@
 
     async function handleLogin(e) {
       e.preventDefault();
-      if (!supabaseClient) {
-        showToast("Configure a URL e a chave pública do Supabase antes de entrar.", "warning");
+      const client = ensureSupabaseReady();
+      if (!client) {
+        openConfigBanner(true);
+        showToast("Preencha a URL e a chave pública do Supabase na barra superior para entrar.", "warning");
         return;
       }
+      supabaseClient = client;
       const btn = document.getElementById("btnLoginSubmit");
       btn.disabled = true;
 
@@ -752,10 +783,13 @@
 
     async function handleRegister(e) {
       e.preventDefault();
-      if (!supabaseClient) {
-        showToast("Configure a URL e a chave pública do Supabase antes de cadastrar.", "warning");
+      const client = ensureSupabaseReady();
+      if (!client) {
+        openConfigBanner(true);
+        showToast("Preencha a URL e a chave pública do Supabase na barra superior para concluir o cadastro.", "warning");
         return;
       }
+      supabaseClient = client;
 
       const fullName = document.getElementById("regFullName").value.trim();
       const role = document.getElementById("regRole").value;
@@ -805,10 +839,13 @@
 
     async function handleRecover(e) {
       e.preventDefault();
-      if (!supabaseClient) {
-        showToast("Configure a conexão Supabase primeiro.", "warning");
+      const client = ensureSupabaseReady();
+      if (!client) {
+        openConfigBanner(true);
+        showToast("Preencha a URL e a chave pública do Supabase na barra superior primeiro.", "warning");
         return;
       }
+      supabaseClient = client;
       const email = document.getElementById("recoverEmail").value.trim();
       const btn = document.getElementById("btnRecoverSubmit");
       btn.disabled = true;
