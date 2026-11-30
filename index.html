@@ -1216,6 +1216,7 @@
                   </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
+                  <input id="templateSearchInput" type="search" placeholder="Buscar modelo..." aria-label="Buscar modelo" class="portal-input !py-1.5 !text-xs !w-52">
                   <select id="templateCategoryFilter" class="portal-input !py-1.5 !text-xs !w-52">
                     <option value="ALL">Todas as categorias</option>
                     <option value="Contratos">Contratos</option>
@@ -1582,7 +1583,7 @@
           <div class="portal-card px-5 pt-3 flex flex-wrap items-center justify-between gap-3">
             <div class="flex flex-wrap gap-2">
               <button type="button" data-adm-tab="users" class="subtab-btn active flex items-center gap-1.5">
-                <i data-lucide="users-cog" class="w-3.5 h-3.5"></i>
+                <i data-lucide="user-cog" class="w-3.5 h-3.5"></i>
                 Usuários, Cargos e Lideranças
               </button>
               <button type="button" data-adm-tab="moderation" class="subtab-btn flex items-center gap-1.5">
@@ -5159,7 +5160,10 @@ OUTORGANTE`
       if (!grid) return;
 
       const cat = document.getElementById("templateCategoryFilter")?.value || "ALL";
-      const items = legalTemplatesCache.filter(t => cat === "ALL" || t.category === cat);
+       const q = (document.getElementById("templateSearchInput")?.value || "").toLowerCase().trim();
+      const items = legalTemplatesCache.filter(t =>
+      (cat === "ALL" || t.category === cat) &&
+  [t.title, t.summary, t.body_template].join(" ").toLowerCase().includes(q));
 
       if (items.length === 0) {
         grid.innerHTML = `<p class="text-xs text-gray-400 col-span-full py-3">Nenhum modelo encontrado para esta categoria.</p>`;
@@ -5470,7 +5474,7 @@ OUTORGANTE`
         document.getElementById("addFilingForm")?.scrollIntoView({ behavior: "smooth" });
       });
 
-      ["templateCategoryFilter"].forEach(id => {
+      ["templateSearchInput", "templateCategoryFilter"].forEach(id => {
         document.getElementById(id).addEventListener("input", renderLegalTemplates);
         document.getElementById(id).addEventListener("change", renderLegalTemplates);
       });
