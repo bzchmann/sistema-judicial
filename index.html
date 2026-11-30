@@ -7,6 +7,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
@@ -373,12 +374,36 @@
                 Cargo / Atuação no Portal *
               </label>
               <select id="regRole" required class="portal-input">
-                <option value="Cidadão">Cidadão</option>
                 <option value="Agente">Agente</option>
                 <option value="Advogado">Advogado</option>
                 <option value="Promotor">Promotor</option>
                 <option value="Juiz">Juiz</option>
+                <option value="Cidadão">Cidadão (Acusado, Vítima ou Citado em Processo)</option>
               </select>
+            </div>
+          </div>
+
+          <!-- Validação Obrigatória de Vínculo Processual para Cidadão -->
+          <div id="citizenCitationWrap" class="hidden p-4 rounded-xl bg-amber-950/35 border border-amber-500/40 space-y-3">
+            <div class="flex items-start gap-2 text-xs text-amber-200">
+              <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
+              <span>
+                <strong>Cadastro Restrito para Cidadãos:</strong> O registro como Cidadão só é permitido para <strong>Acusado, Vítima ou Citado</strong> em um processo ativo, mediante código de citação gerado por <strong>Promotor, Defesa ou Relator</strong>.
+              </span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="regCitizenCaseNumber" class="block text-[11px] font-semibold uppercase text-gray-300 mb-1">
+                  Número do Processo *
+                </label>
+                <input id="regCitizenCaseNumber" type="text" placeholder="0000000-00.2026.8.00.0001" class="portal-input !py-1.5 !text-xs font-mono-code" />
+              </div>
+              <div>
+                <label for="regCitizenInviteCode" class="block text-[11px] font-semibold uppercase text-gray-300 mb-1">
+                  Código de Citação Processual *
+                </label>
+                <input id="regCitizenInviteCode" type="text" placeholder="Ex.: CIT-2026-XXXXXX" class="portal-input !py-1.5 !text-xs font-mono-code uppercase" />
+              </div>
             </div>
           </div>
 
@@ -1026,6 +1051,31 @@
                     </div>
                   </form>
 
+                  <!-- Emissão de Citação / Código de Registro para Cidadão (Promotor, Defesa ou Relator) -->
+                  <div id="citizenCitationIssuerBox" class="hidden p-4 rounded-xl bg-amber-950/25 border border-amber-500/30 space-y-3">
+                    <div>
+                      <h4 class="text-xs font-bold uppercase tracking-wider text-amber-300 flex items-center gap-1.5">
+                        <i data-lucide="user-check" class="w-4 h-4"></i>
+                        Citar Cidadão (Acusado / Vítima / Citado) para Registro no Portal
+                      </h4>
+                      <p class="text-[11px] text-gray-400 mt-0.5">
+                        Disponível para Promotor, Defesa e Relator deste processo. O código gerado habilita o cadastro do cidadão vinculado a estes autos.
+                      </p>
+                    </div>
+                    <form id="issueCitizenCitationForm" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <input id="citFullName" type="text" required placeholder="Nome completo do cidadão citado *" class="portal-input !py-1.5 !text-xs" />
+                      <select id="citStatusRole" required class="portal-input !py-1.5 !text-xs">
+                        <option value="Acusado">Acusado / Réu</option>
+                        <option value="Vítima">Vítima</option>
+                        <option value="Citado">Citado / Testemunha</option>
+                      </select>
+                      <button type="submit" class="btn-accent !py-1.5 !px-3 !text-xs">
+                        Gerar Código de Citação
+                      </button>
+                    </form>
+                    <div id="caseCitationsList" class="space-y-2"></div>
+                  </div>
+
                   <div id="caseParticipantsList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
                 </div>
               </div>
@@ -1192,7 +1242,10 @@
                 <textarea id="draftTplBody" rows="7" class="portal-input !text-xs font-mono-code"></textarea>
                 <div class="flex flex-wrap justify-end gap-2">
                   <button id="btnCopyDraftTpl" type="button" class="btn-primary !py-1.5 !px-3 !text-xs">Copiar Texto</button>
-                  <button id="btnDownloadDraftTpl" type="button" class="btn-accent !py-1.5 !px-3 !text-xs">Baixar (.txt)</button>
+                  <button id="btnDownloadDraftTpl" type="button" class="btn-accent !py-1.5 !px-3 !text-xs inline-flex items-center gap-1.5">
+                    <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                    Baixar PDF
+                  </button>
                 </div>
               </div>
             </div>
@@ -1924,8 +1977,31 @@
         return;
       }
 
+      const caseNumberInput = (document.getElementById("regCitizenCaseNumber")?.value || "").trim();
+      const citationCodeInput = (document.getElementById("regCitizenInviteCode")?.value || "").trim().toUpperCase();
+
+      if (role === "Cidadão") {
+        if (!caseNumberInput || !citationCodeInput) {
+          showToast("Para cadastrar-se como Cidadão, informe o Número do Processo e o Código de Citação emitido por Promotor, Defesa ou Relator.", "warning");
+          return;
+        }
+      }
+
       const btn = document.getElementById("btnRegisterSubmit");
       btn.disabled = true;
+
+      if (role === "Cidadão") {
+        const { data: validCit, error: citErr } = await supabaseClient.rpc("verify_citizen_citation", {
+          p_case_number: caseNumberInput,
+          p_citation_code: citationCodeInput,
+          p_full_name: fullName
+        });
+        if (citErr || !validCit) {
+          btn.disabled = false;
+          showToast("Citação inválida ou não localizada: " + (citErr?.message || "verifique o número do processo, seu nome completo e o código fornecido."), "error");
+          return;
+        }
+      }
 
       const { data, error } = await supabaseClient.auth.signUp({
         email,
@@ -1933,7 +2009,9 @@
         options: {
           data: {
             full_name: fullName,
-            role: role
+            role: role,
+            citation_code: role === "Cidadão" ? citationCodeInput : null,
+            case_number: role === "Cidadão" ? caseNumberInput : null
           }
         }
       });
@@ -2440,7 +2518,8 @@
       await Promise.all([
         loadCaseFilings(caseId),
         loadCaseMovements(caseId),
-        loadCaseParticipants(caseId, canManage)
+        loadCaseParticipants(caseId, canManage),
+        loadCaseCitizenCitations(caseId)
       ]);
       lucide.createIcons();
     }
@@ -2743,6 +2822,352 @@
     // =========================================================================
     let caseParticipantsLookup = [];
     let consolidatedFilingsCache = [];
+    const BUILTIN_LEGAL_TEMPLATES = [
+      {
+        id: "builtin-contratos",
+        is_builtin: true,
+        category: "Contratos",
+        title: "Contrato de Prestação de Serviços Advocatícios e Honorários",
+        summary: "Modelo institucional padrão do portal para constituição de defesa ou assistência jurídica.",
+        created_at: "2026-01-15T12:00:00Z",
+        body_template: `CONTRATO DE PRESTAÇÃO DE SERVIÇOS ADVOCATÍCIOS
+
+CONTRATANTE: [Nome Completo], [nacionalidade], [estado civil], [profissão], inscrito(a) no CPF sob o nº [000.000.000-00], residente e domiciliado(a) em [endereço completo].
+
+CONTRATADO(A): Dr(a). [Nome do(a) Advogado(a)], inscrito(a) na OAB/[UF] sob o nº [000.000], com endereço profissional em [endereço completo].
+
+CLÁUSULA 1ª - DO OBJETO: O presente instrumento tem por objeto a prestação de serviços jurídicos especializados pelo(a) CONTRATADO(A) em favor do(a) CONTRATANTE, consistentes na atuação e acompanhamento do Processo/Procedimento nº [0000000-00.2026.8.00.0001], perante [Juízo/Órgão].
+
+CLÁUSULA 2ª - DOS HONORÁRIOS: Pelos serviços pactuados, o(a) CONTRATANTE pagará ao(à) CONTRATADO(A) o valor de R$ [valor] ([valor por extenso]), na forma [condições de pagamento].
+
+CLÁUSULA 3ª - DAS OBRIGAÇÕES: O(A) CONTRATADO(A) compromete-se a atuar com zelo, sigilo profissional e diligência técnica, mantendo o(a) CONTRATANTE informado(a) sobre o andamento dos autos.
+
+CLÁUSULA 4ª - DO FORO: Fica eleito o foro da Comarca de [Cidade/UF] para dirimir eventuais controvérsias oriundas deste contrato.
+
+[Cidade/UF], [data].
+
+____________________________________          ____________________________________
+            CONTRATANTE                                   CONTRATADO(A)`
+      },
+      {
+        id: "builtin-peticoes",
+        is_builtin: true,
+        category: "Petições",
+        title: "Petição Intermediária de Juntada e Requerimento nos Autos",
+        summary: "Modelo padrão do portal para requerimentos diversos, juntada de documentos e manifestações.",
+        created_at: "2026-01-15T12:00:00Z",
+        body_template: `EXCELENTÍSSIMO(A) SENHOR(A) DOUTOR(A) JUIZ(A) DE DIREITO / RELATOR(A) DO PROCESSO Nº [0000000-00.2026.8.00.0001]
+
+[NOME DA PARTE REQUERENTE], já devidamente qualificado(a) nos autos do processo em epígrafe, vem, respeitosamente, à presença de Vossa Excelência, por meio de seu procurador habilitado, expor e requerer o que segue:
+
+1. DOS FATOS E DO CONTEXTO PROCESSUAL
+[Descrever objetivamente a situação fática e o andamento atual dos autos.]
+
+2. DO REQUERIMENTO
+Diante do exposto, requer a Vossa Excelência:
+a) A juntada dos documentos anexos aos autos;
+b) O deferimento de [especificar a providência solicitada];
+c) A intimação das demais partes para ciência e manifestação no prazo legal.
+
+Termos em que,
+Pede e espera deferimento.
+
+[Cidade/UF], [data].
+
+____________________________________
+[Nome do(a) Subscritor(a)]
+[Cargo / OAB]`
+      },
+      {
+        id: "builtin-denuncias",
+        is_builtin: true,
+        category: "Denúncias",
+        title: "Denúncia Penal / Peça Acusatória Inicial do Ministério Público",
+        summary: "Estrutura padrão do portal para oferecimento de denúncia pelo Promotor de Justiça.",
+        created_at: "2026-01-15T12:00:00Z",
+        body_template: `EXCELENTÍSSIMO(A) SENHOR(A) DOUTOR(A) JUIZ(A) DE DIREITO DA [VARA / JUÍZO COMPETENTE]
+
+Inquérito Policial / Procedimento nº: [0000000-00.2026.8.00.0001]
+
+O MINISTÉRIO PÚBLICO, por meio do(a) Promotor(a) de Justiça subscritor(a), no uso de suas atribuições constitucionais e legais, com base nos elementos informativos colhidos nos autos em epígrafe, vem oferecer
+
+DENÚNCIA
+
+em face de [NOME COMPLETO DO(A) DENUNCIADO(A)], [qualificação completa], pela prática dos seguintes fatos delituosos:
+
+I - DA EXPOSIÇÃO DOS FATOS CRIMINOSOS
+No dia [data], por volta das [horário], no local situado em [endereço/local], o(a) denunciado(a), agindo com vontade livre e consciente, [descrever minuciosamente a conduta típica, o nexo causal e as circunstâncias].
+
+II - DA TIPIFICAÇÃO PENAL
+Assim agindo, incorreu o(a) denunciado(a) nas sanções previstas no artigo [artigo e diploma legal].
+
+III - DOS REQUERIMENTOS
+Ante o exposto, requer o Ministério Público o recebimento da presente denúncia, a citação do(a) denunciado(a) para responder à acusação no prazo legal e a produção das provas testemunhais e documentais indicadas.
+
+[Cidade/UF], [data].
+
+____________________________________
+[Nome do(a) Promotor(a) de Justiça]
+Ministério Público`
+      },
+      {
+        id: "builtin-alegacoes-finais",
+        is_builtin: true,
+        category: "Alegações finais",
+        title: "Alegações Finais por Memoriais",
+        summary: "Modelo padrão do portal para síntese probatória e pedidos finais antes da sentença.",
+        created_at: "2026-01-15T12:00:00Z",
+        body_template: `EXCELENTÍSSIMO(A) SENHOR(A) DOUTOR(A) JUIZ(A) DE DIREITO / RELATOR(A)
+
+Processo nº: [0000000-00.2026.8.00.0001]
+
+[NOME DA PARTE], já qualificado(a) nos autos do processo em epígrafe, vem, respeitosamente, apresentar suas
+
+ALEGAÇÕES FINAIS POR MEMORIAIS
+
+pelos fundamentos fáticos e jurídicos a seguir expostos:
+
+I - SÍNTESE DO PROCESSO
+[Resumir a imputação/pedido inicial, a defesa apresentada e os atos instrutórios realizados.]
+
+II - DA ANÁLISE DO CONJUNTO PROBATÓRIO
+[Analisar os depoimentos, perícias e documentos juntados aos autos.]
+
+III - DO DIREITO
+[Demonstrar a subsunção normativa e a tese jurídica aplicável.]
+
+IV - DOS PEDIDOS FINAIS
+Diante do exposto, requer a Vossa Excelência o acolhimento integral da tese ora sustentada para [especificar o pedido de procedência, absolvição ou improcedência].
+
+[Cidade/UF], [data].
+
+____________________________________
+[Nome do(a) Subscritor(a)]`
+      },
+      {
+        id: "builtin-recursos",
+        is_builtin: true,
+        category: "Recursos",
+        title: "Razões de Recurso de Apelação",
+        summary: "Modelo institucional para interposição e razões de recurso contra decisão ou sentença.",
+        created_at: "2026-01-15T12:00:00Z",
+        body_template: `EGRÉGIO TRIBUNAL DE JUSTIÇA / INSTÂNCIA SUPERIOR
+
+Processo de Origem nº: [0000000-00.2026.8.00.0001]
+Recorrente: [Nome do(a) Recorrente]
+Recorrido(a): [Nome do(a) Recorrido(a)]
+
+RAZÕES DE APELAÇÃO
+
+Colenda Câmara / Turma,
+Ínclitos Julgadores,
+
+I - DA TEMPESTIVIDADE E DO CABIMENTO
+O presente recurso é próprio e tempestivo, interposto dentro do prazo legal contado da intimação da r. decisão/sentença recorrida.
+
+II - DAS RAZÕES PARA REFORMA
+A r. decisão merece reforma pelos seguintes fundamentos:
+[Expor os erros de procedimento ou de julgamento e o embasamento legal/jurisprudencial.]
+
+III - DO PEDIDO RECURSAL
+Ante o exposto, requer o conhecimento e o integral provimento do presente recurso para reformar/anular a decisão recorrida, determinando-se [especificar o provimento pretendido].
+
+[Cidade/UF], [data].
+
+____________________________________
+[Nome do(a) Recorrente / Procurador(a)]`
+      },
+      {
+        id: "builtin-habeas-corpus",
+        is_builtin: true,
+        category: "Habeas corpus",
+        title: "Petição de Habeas Corpus com Pedido Liminar",
+        summary: "Modelo padrão do portal para tutela da liberdade de locomoção contra constrangimento ilegal.",
+        created_at: "2026-01-15T12:00:00Z",
+        body_template: `EXCELENTÍSSIMO(A) SENHOR(A) DESEMBARGADOR(A) / MINISTRO(A) RELATOR(A)
+
+[NOME DO(A) IMPETRANTE], inscrito(a) na OAB/[UF] sob o nº [000.000], vem, com fundamento no art. 5º, LXVIII, da Constituição Federal, impetrar ordem de
+
+HABEAS CORPUS COM PEDIDO DE LIMINAR
+
+em favor de [NOME COMPLETO DO(A) PACIENTE], [qualificação], apontando como autoridade coatora [AUTORIDADE COATORA], pelos motivos abaixo delineados:
+
+I - DO CONSTRANGIMENTO ILEGAL
+[Narrar a prisão ou ameaça à liberdade de locomoção e a ilegalidade ou ausência de fundamentação concreta.]
+
+II - DO FUMUS BONI IURIS E DO PERICULUM IN MORA (LIMINAR)
+[Demonstrar a plausibilidade jurídica do pedido e a urgência da concessão liminar.]
+
+III - DOS PEDIDOS
+Requer:
+a) A concessão de medida liminar para determinar a imediata expedição de alvará de soltura / salvo-conduto em favor do(a) Paciente;
+b) A requisição de informações à autoridade apontada como coatora;
+c) No mérito, a confirmação da liminar e a concessão definitiva da ordem.
+
+[Cidade/UF], [data].
+
+____________________________________
+[Nome do(a) Impetrante]
+OAB/[UF] [000.000]`
+      },
+      {
+        id: "builtin-despachos",
+        is_builtin: true,
+        category: "Despachos",
+        title: "Despacho Judicial de Impulso e Intimação das Partes",
+        summary: "Modelo padrão do portal para atos ordinatórios e despachos de expediente do Juízo.",
+        created_at: "2026-01-15T12:00:00Z",
+        body_template: `PODER JUDICIÁRIO
+Processo nº: [0000000-00.2026.8.00.0001]
+
+DESPACHO
+
+1. Recebo os autos conclusos nesta data.
+2. Intimem-se as partes para que, no prazo comum/sucessivo de [05/10/15] dias, manifestem-se acerca dos documentos juntados e especifiquem as provas que pretendem produzir, justificando sua pertinência.
+3. Após, abra-se vista ao Ministério Público, se for o caso, e voltem-me conclusos.
+
+Cumpra-se.
+
+[Cidade/UF], [data].
+
+____________________________________
+[Nome do(a) Juiz(a) / Relator(a)]
+Magistrado(a)`
+      },
+      {
+        id: "builtin-sentencas",
+        is_builtin: true,
+        category: "Sentenças",
+        title: "Sentença Judicial de Mérito (Relatório, Fundamentação e Dispositivo)",
+        summary: "Estrutura formal completa do portal para prolação de sentença pelo Relator/Juiz.",
+        created_at: "2026-01-15T12:00:00Z",
+        body_template: `PODER JUDICIÁRIO
+Processo nº: [0000000-00.2026.8.00.0001]
+
+SENTENÇA
+
+I - RELATÓRIO
+Vistos etc.
+Trata-se de [classe processual] movida por [Autor/Ministério Público] em face de [Réu/Acusado], ambos qualificados nos autos. [Resumir os principais atos do processo]. É o relatório. Decido.
+
+II - FUNDAMENTAÇÃO
+Presentes os pressupostos processuais e as condições da ação, passo ao exame do mérito.
+[Expor a análise das provas, dos argumentos das partes e da legislação aplicável.]
+
+III - DISPOSITIVO
+Ante o exposto, JULGO [PROCEDENTE / IMPROCEDENTE / PARCIALMENTE PROCEDENTE] o pedido formulado na inicial para [especificar a condenação, absolvição ou providência jurisdicional].
+
+Publique-se. Registre-se. Intimem-se.
+
+[Cidade/UF], [data].
+
+____________________________________
+[Nome do(a) Juiz(a) / Relator(a)]
+Magistrado(a)`
+      },
+      {
+        id: "builtin-decisoes-interlocutorias",
+        is_builtin: true,
+        category: "Decisões interlocutórias",
+        title: "Decisão Interlocutória sobre Tutela / Medida Cautelar",
+        summary: "Modelo padrão do portal para apreciação fundamentada de questões incidentais e cautelares.",
+        created_at: "2026-01-15T12:00:00Z",
+        body_template: `PODER JUDICIÁRIO
+Processo nº: [0000000-00.2026.8.00.0001]
+
+DECISÃO INTERLOCUTÓRIA
+
+Vistos.
+Trata-se de requerimento incidental formulado por [Parte Requerente], pleiteando [objeto da medida cautelar ou incidental].
+
+Analisando os elementos constantes dos autos, verifica-se que [fundamentar o preenchimento ou ausência dos requisitos legais].
+
+Diante do exposto, [DEFIRO / INDEFIRO] o pedido incidental para [determinar as providências cabíveis].
+
+Intimem-se as partes com urgência.
+
+[Cidade/UF], [data].
+
+____________________________________
+[Nome do(a) Juiz(a) / Relator(a)]
+Magistrado(a)`
+      },
+      {
+        id: "builtin-termos",
+        is_builtin: true,
+        category: "Termos",
+        title: "Termo de Oitiva / Depoimento e Declarações",
+        summary: "Modelo padrão do portal para registro formal de declarações e depoimentos nos autos.",
+        created_at: "2026-01-15T12:00:00Z",
+        body_template: `TERMO DE DEPOIMENTO / DECLARAÇÕES
+
+Procedimento / Processo nº: [0000000-00.2026.8.00.0001]
+Data e Horário: [data e hora]
+Local: [Unidade / Sala de Audiências]
+
+QUALIFICAÇÃO DO(A) DECLARANTE / TESTEMUNHA:
+Nome: [Nome Completo]
+Identificação / @usuario: [@usuario]
+Qualidade no ato: [Testemunha / Vítima / Investigado / Declarante]
+
+TERMO DO DEPOIMENTO:
+Inquirido(a) pela autoridade presidente do ato sobre os fatos constantes dos autos, respondeu que: "[transcrever fielmente o relato e as respostas prestadas]".
+
+Nada mais disse nem lhe foi perguntado. Lido e achado conforme, vai devidamente assinado.
+
+____________________________________          ____________________________________
+      Autoridade Presidente                         Declarante / Testemunha`
+      },
+      {
+        id: "builtin-relatorios",
+        is_builtin: true,
+        category: "Relatórios",
+        title: "Relatório Conclusivo de Investigação / Diligência Policial",
+        summary: "Modelo padrão do portal para relatórios investigativos elaborados por Agentes.",
+        created_at: "2026-01-15T12:00:00Z",
+        body_template: `RELATÓRIO DE INVESTIGAÇÃO E DILIGÊNCIAS
+
+Processo / Inquérito nº: [0000000-00.2026.8.00.0001]
+Unidade Responsável: [Setor / Divisão]
+Agente Responsável: [Nome e @usuario]
+
+1. OBJETIVO DA DILIGÊNCIA
+[Descrever o objeto da investigação ou ordem de diligência cumprida.]
+
+2. DILIGÊNCIAS REALIZADAS E EVIDÊNCIAS COLETADAS
+[Detalhar levantamentos, análises documentais, imagens, registros e elementos técnicos obtidos.]
+
+3. CONCLUSÃO TÉCNICA
+Diante dos elementos apurados, encaminha-se o presente relatório para juntada aos autos e apreciação da Autoridade Competente / Ministério Público / Juízo.
+
+[Cidade/UF], [data].
+
+____________________________________
+[Nome do(a) Agente]
+Agente Responsável`
+      },
+      {
+        id: "builtin-outros",
+        is_builtin: true,
+        category: "Outros documentos jurídicos",
+        title: "Procuração Ad Judicia et Extra",
+        summary: "Modelo padrão do portal para outorga de poderes de representação judicial e extrajudicial.",
+        created_at: "2026-01-15T12:00:00Z",
+        body_template: `PROCURAÇÃO AD JUDICIA ET EXTRA
+
+OUTORGANTE: [Nome Completo], [qualificação completa], residente e domiciliado(a) em [endereço].
+
+OUTORGADO(A): Dr(a). [Nome do(a) Advogado(a)], inscrito(a) na OAB/[UF] sob o nº [000.000], com escritório profissional em [endereço].
+
+PODERES: Pelo presente instrumento particular de mandato, o(a) OUTORGANTE nomeia e constitui seu(sua) bastante procurador(a) o(a) OUTORGADO(A), conferindo-lhe os poderes da cláusula ad judicia et extra para o foro em geral, podendo propor ações, apresentar defesas, juntar peças, recorrer, requerer diligências e praticar todos os atos necessários ao fiel cumprimento deste mandato, especialmente nos autos nº [0000000-00.2026.8.00.0001].
+
+[Cidade/UF], [data].
+
+____________________________________
+OUTORGANTE`
+      }
+    ];
+
     let legalTemplatesCache = [];
     let legislationCache = [];
     let jurisprudenceCache = [];
@@ -2788,7 +3213,7 @@
         supabaseClient.from("jurisprudence_items").select("*").order("created_at", { ascending: false })
       ]);
 
-      legalTemplatesCache = tplRes.data || [];
+      legalTemplatesCache = [...BUILTIN_LEGAL_TEMPLATES, ...(tplRes.data || [])];
       legislationCache = legRes.data || [];
       jurisprudenceCache = jurRes.data || [];
 
@@ -2984,13 +3409,14 @@
       }
 
       container.innerHTML = items.map(t => {
-        const author = allProfilesCache.find(p => p.id === t.created_by);
+        const author = t.is_builtin ? null : allProfilesCache.find(p => p.id === t.created_by);
+        const authorLabel = t.is_builtin ? "Modelo Oficial do Portal" : `@${author?.username || "membro"}`;
         return `
           <article class="portal-card p-4 flex flex-col justify-between gap-3">
             <div class="space-y-1.5">
               <div class="flex items-center justify-between gap-2">
                 <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">${escapeHtml(t.category)}</span>
-                <span class="text-[11px] text-gray-400">${new Date(t.created_at).toLocaleDateString("pt-BR")}</span>
+                <span class="text-[11px] text-gray-400">${t.is_builtin ? "Padrão do Sistema" : new Date(t.created_at).toLocaleDateString("pt-BR")}</span>
               </div>
               <h4 class="text-sm font-bold text-white">${escapeHtml(t.title)}</h4>
               <p class="text-xs text-gray-400">${escapeHtml(t.summary || "Modelo compartilhado no portal.")}</p>
@@ -2998,11 +3424,14 @@
             </div>
 
             <div class="pt-2 border-t border-white/10 flex flex-wrap items-center justify-between gap-2">
-              <span class="text-[11px] text-gray-400">Autor: @${escapeHtml(author?.username || "membro")}</span>
+              <span class="text-[11px] text-gray-400">Origem: ${escapeHtml(authorLabel)}</span>
               <div class="flex items-center gap-1.5">
                 <button type="button" data-copy-tpl="${t.id}" class="px-2.5 py-1 rounded bg-white/5 hover:bg-white/10 text-xs text-gray-200 border border-white/10">Copiar</button>
                 <button type="button" data-edit-copy-tpl="${t.id}" class="px-2.5 py-1 rounded bg-blue-950/80 hover:bg-blue-900 text-xs text-blue-200 border border-blue-700/40">Editar Cópia</button>
-                <button type="button" data-dl-tpl="${t.id}" class="px-2.5 py-1 rounded bg-amber-500/15 hover:bg-amber-500/25 text-xs text-amber-300 border border-amber-500/30">Baixar</button>
+                <button type="button" data-dl-tpl="${t.id}" class="px-2.5 py-1 rounded bg-amber-500/15 hover:bg-amber-500/25 text-xs text-amber-300 border border-amber-500/30 inline-flex items-center gap-1">
+                  <i data-lucide="file-down" class="w-3 h-3"></i>
+                  Baixar PDF
+                </button>
               </div>
             </div>
           </article>
@@ -3034,19 +3463,110 @@
         btn.addEventListener("click", () => {
           const tpl = legalTemplatesCache.find(x => x.id === btn.dataset.dlTpl);
           if (!tpl) return;
-          downloadTextFile(`${tpl.title.toLowerCase().replace(/[^a-z0-9]+/g, "_")}.txt`, tpl.body_template);
+          downloadTemplateAsPdf(tpl.title, tpl.category, tpl.body_template);
         });
       });
     }
 
-    function downloadTextFile(filename, content) {
-      const blob = new Blob([content], { type: "text/plain;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
+    function downloadTemplateAsPdf(title, category, content) {
+      const jsPdfLib = window.jspdf?.jsPDF;
+      if (!jsPdfLib) {
+        showToast("Biblioteca de PDF ainda carregando. Tente novamente em instantes.", "warning");
+        return;
+      }
+
+      const doc = new jsPdfLib({
+        orientation: "portrait",
+        unit: "mm",
+        format: "a4"
+      });
+
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const marginX = 20;
+      const marginTop = 22;
+      const marginBottom = 20;
+      const usableWidth = pageWidth - marginX * 2;
+
+      const portalName = (document.getElementById("sidebarPortalTitle")?.textContent || "PORTAL JUDICIAL").trim().toUpperCase();
+      const portalSub = (document.getElementById("sidebarPortalSubtitle")?.textContent || "DOCUMENTO JURÍDICO OFICIAL").trim();
+      const dateStr = new Date().toLocaleDateString("pt-BR");
+
+      // Cabeçalho institucional
+      doc.setFont("times", "bold");
+      doc.setFontSize(11);
+      doc.setTextColor(30, 58, 138);
+      doc.text(portalName, marginX, marginTop);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8.5);
+      doc.setTextColor(90, 95, 105);
+      doc.text(`${portalSub}  •  Categoria: ${category || "Modelo Oficial"}  •  Emitido em ${dateStr}`, marginX, marginTop + 5);
+
+      doc.setDrawColor(180, 83, 9);
+      doc.setLineWidth(0.6);
+      doc.line(marginX, marginTop + 8, pageWidth - marginX, marginTop + 8);
+
+      // Título do Modelo
+      let cursorY = marginTop + 16;
+      doc.setFont("times", "bold");
+      doc.setFontSize(13);
+      doc.setTextColor(15, 23, 42);
+      const titleLines = doc.splitTextToSize(String(title || "Modelo Jurídico Oficial"), usableWidth);
+      doc.text(titleLines, marginX, cursorY);
+      cursorY += titleLines.length * 6 + 4;
+
+      // Corpo do texto com quebra de página automática
+      doc.setFont("times", "normal");
+      doc.setFontSize(11);
+      doc.setTextColor(25, 25, 25);
+      const lineHeight = 5.5;
+      const paragraphs = String(content || "").split("\n");
+
+      for (const para of paragraphs) {
+        if (para.trim() === "") {
+          cursorY += lineHeight * 0.7;
+          if (cursorY > pageHeight - marginBottom) {
+            doc.addPage();
+            cursorY = marginTop;
+          }
+          continue;
+        }
+        const wrapped = doc.splitTextToSize(para, usableWidth);
+        for (const line of wrapped) {
+          if (cursorY > pageHeight - marginBottom) {
+            doc.addPage();
+            cursorY = marginTop;
+          }
+          doc.text(line, marginX, cursorY);
+          cursorY += lineHeight;
+        }
+      }
+
+      // Numeração de páginas no rodapé
+      const totalPages = doc.getNumberOfPages();
+      for (let i = 1; i <= totalPages; i++) {
+        doc.setPage(i);
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8);
+        doc.setTextColor(130, 130, 130);
+        doc.text(
+          `${portalName} — Documento gerado pelo sistema   |   Página ${i} de ${totalPages}`,
+          pageWidth / 2,
+          pageHeight - 10,
+          { align: "center" }
+        );
+      }
+
+      const safeFilename = String(title || "modelo_juridico")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "") || "modelo_juridico";
+
+      doc.save(`${safeFilename}.pdf`);
+      showToast(`PDF "${safeFilename}.pdf" baixado com sucesso!`, "success");
     }
 
     function renderLegislation() {
@@ -3503,16 +4023,31 @@
       }
     }
 
+    let chatRenderSeq = 0;
+
     async function renderMessagesFeed() {
       const feed = document.getElementById("chatMessagesFeed");
       if (!feed) return;
 
-      if (chatMessagesCache.length === 0) {
+      const currentSeq = ++chatRenderSeq;
+
+      // Deduplica mensagens pelo ID caso algum evento chegue em paralelo
+      const uniqueMessages = [];
+      const seenIds = new Set();
+      for (const m of chatMessagesCache) {
+        if (m && m.id && !seenIds.has(m.id)) {
+          seenIds.add(m.id);
+          uniqueMessages.push(m);
+        }
+      }
+      chatMessagesCache = uniqueMessages;
+
+      if (uniqueMessages.length === 0) {
         feed.innerHTML = `<p class="text-xs text-gray-400 text-center py-10">Nenhuma mensagem trocada nesta conversa ainda.</p>`;
         return;
       }
 
-      const cards = await Promise.all(chatMessagesCache.map(async msg => {
+      const cards = await Promise.all(uniqueMessages.map(async msg => {
         const isMine = msg.sender_id === currentProfile.id;
         const sender = allDirectoryCache.find(p => p.id === msg.sender_id);
         const timeStr = new Date(msg.created_at).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -3591,6 +4126,7 @@
         `;
       }));
 
+      if (currentSeq !== chatRenderSeq) return;
       feed.innerHTML = cards.join("");
       feed.scrollTop = feed.scrollHeight;
       lucide.createIcons();
@@ -3719,11 +4255,6 @@
       if (error) {
         showToast("Falha ao enviar mensagem: " + error.message, "error");
         return;
-      }
-
-      if (insertedMsg && !chatMessagesCache.some(m => m.id === insertedMsg.id)) {
-        chatMessagesCache.push(insertedMsg);
-        await renderMessagesFeed();
       }
 
       document.getElementById("chatMessageInput").value = "";
@@ -4256,6 +4787,66 @@
       if (lbl) lbl.textContent = enabled ? "Mobile: ON" : "Mobile";
     }
 
+    async function loadCaseCitizenCitations(caseId) {
+      const box = document.getElementById("citizenCitationIssuerBox");
+      const listEl = document.getElementById("caseCitationsList");
+      if (!box || !listEl || !currentProfile) return;
+
+      const caseObj = accessibleCasesCache.find(c => c.id === caseId);
+      const { data: myPart } = await supabaseClient
+        .from("case_participants")
+        .select("side, party_role")
+        .eq("case_id", caseId)
+        .eq("user_id", currentProfile.id)
+        .maybeSingle();
+
+      const isRapporteur = caseObj?.rapporteur_id === currentProfile.id;
+      const isProsecutorOrDefense = ["Promotor", "Advogado"].includes(currentProfile.role) ||
+        ["mp", "reu", "autor", "relator"].includes(myPart?.side || "");
+      const canIssue = Boolean(isRapporteur || isProsecutorOrDefense || currentProfile.is_leader || currentProfile.is_supreme_admin);
+
+      box.classList.toggle("hidden", !canIssue);
+      if (!canIssue) return;
+
+      const { data, error } = await supabaseClient
+        .from("case_citizen_citations")
+        .select("*")
+        .eq("case_id", caseId)
+        .order("created_at", { ascending: false });
+
+      if (error) {
+        listEl.innerHTML = `<p class="text-[11px] text-red-300">Aviso: execute o SQL complementar de citações no Supabase (${escapeHtml(error.message)}).</p>`;
+        return;
+      }
+
+      const items = data || [];
+      if (items.length === 0) {
+        listEl.innerHTML = `<p class="text-[11px] text-gray-400">Nenhuma citação emitida para cidadãos neste processo.</p>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map(c => `
+        <div class="p-2.5 rounded-lg bg-slate-950/70 border border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div>
+            <span class="font-bold text-white">${escapeHtml(c.citizen_full_name)}</span>
+            <span class="text-amber-300 ml-1">(${escapeHtml(c.citizen_condition)})</span>
+            <span class="block text-[10px] text-gray-400">${c.used_at ? "Cadastro concluído e vinculado" : "Aguardando registro do cidadão"}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <code class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-500/30 font-mono-code text-[11px]">${escapeHtml(c.citation_code)}</code>
+            <button type="button" data-copy-cit="${escapeHtml(c.citation_code)}" class="text-[11px] text-blue-300 hover:underline">Copiar</button>
+          </div>
+        </div>
+      `).join("");
+
+      listEl.querySelectorAll("[data-copy-cit]").forEach(btn => {
+        btn.addEventListener("click", async () => {
+          await navigator.clipboard.writeText(btn.dataset.copyCit);
+          showToast("Código de citação copiado!", "success");
+        });
+      });
+    }
+
     // =========================================================================
     // INICIALIZAÇÃO DE EVENTOS
     // =========================================================================
@@ -4541,8 +5132,9 @@
         showToast("Rascunho copiado!", "success");
       });
       document.getElementById("btnDownloadDraftTpl").addEventListener("click", () => {
-        const name = (document.getElementById("draftTplTitle").value.trim() || "modelo_juridico").toLowerCase().replace(/[^a-z0-9]+/g, "_");
-        downloadTextFile(`${name}.txt`, document.getElementById("draftTplBody").value);
+        const title = document.getElementById("draftTplTitle").value.trim() || "Modelo Jurídico (Cópia)";
+        const body = document.getElementById("draftTplBody").value;
+        downloadTemplateAsPdf(title, "Cópia de Trabalho", body);
       });
 
       ["legSearchKeyword", "legSearchLaw", "legValidityFilter"].forEach(id => {
@@ -4795,6 +5387,45 @@
         applyPortalAppearance(draft);
         lucide.createIcons();
         showToast("Logo removida da prévia. Clique em 'Salvar e Publicar' para confirmar.", "info");
+      });
+
+      document.getElementById("regRole").addEventListener("change", (e) => {
+        const isCitizen = e.target.value === "Cidadão";
+        document.getElementById("citizenCitationWrap").classList.toggle("hidden", !isCitizen);
+        document.getElementById("regCitizenCaseNumber").required = isCitizen;
+        document.getElementById("regCitizenInviteCode").required = isCitizen;
+      });
+
+      document.getElementById("issueCitizenCitationForm")?.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        if (!supabaseClient || !selectedCaseId || !currentProfile) return;
+        const citizenName = document.getElementById("citFullName").value.trim();
+        const condition = document.getElementById("citStatusRole").value;
+        if (!citizenName) return;
+
+        const rand = Math.random().toString(36).substring(2, 8).toUpperCase();
+        const code = `CIT-${new Date().getFullYear()}-${rand}`;
+
+        const { error } = await supabaseClient.from("case_citizen_citations").insert({
+          case_id: selectedCaseId,
+          citizen_full_name: citizenName,
+          citizen_condition: condition,
+          citation_code: code,
+          issued_by: currentProfile.id
+        });
+        if (error) {
+          showToast("Erro ao gerar citação: " + error.message, "error");
+          return;
+        }
+        await supabaseClient.from("case_movements").insert({
+          case_id: selectedCaseId,
+          author_id: currentProfile.id,
+          movement_type: "Expedição de Citação",
+          description: `Citação expedida para ${citizenName} na condição de ${condition} por @${currentProfile.username}.`
+        });
+        e.target.reset();
+        showToast(`Código de citação gerado: ${code}`, "success");
+        await openCaseDetail(selectedCaseId);
       });
 
       initSupabase();
