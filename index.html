@@ -240,6 +240,30 @@
         width: calc(100vw - 24px) !important;
       }
     }
+
+    .word-sheet-paper {
+      background: #ffffff;
+      color: #111827;
+      border-radius: 4px;
+      padding: 28px 32px;
+      box-shadow: 0 18px 40px -15px rgba(0, 0, 0, 0.75);
+      border-top: 4px solid var(--portal-accent);
+      font-family: 'Times New Roman', Georgia, serif;
+      line-height: 1.65;
+    }
+    .word-sheet-paper .doc-stamp {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border: 1.5px solid #991b1b;
+      color: #991b1b;
+      border-radius: 3px;
+      transform: rotate(-1.5deg);
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-amber-600/30 selection:text-amber-100">
@@ -1178,13 +1202,21 @@
             <div id="consolidatedFilingsList" class="space-y-3"></div>
           </div>
 
-          <!-- 3. MODELOS JURÍDICOS COMPARTILHADOS -->
+          <!-- 3. MODELOS JURÍDICOS OFICIAIS + EDITOR ESTILO WORD COM PRÉVIA AO VIVO -->
           <div id="libTab-modelos" class="hidden space-y-5">
             <div class="portal-card p-5 space-y-4">
               <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-                <div class="flex flex-col sm:flex-row gap-3 flex-1">
-                  <input id="templateSearchInput" type="text" placeholder="Pesquisar modelo jurídico por título ou palavra-chave..." class="portal-input !py-2 !text-xs flex-1" />
-                  <select id="templateCategoryFilter" class="portal-input !py-2 !text-xs sm:!w-56">
+                <div>
+                  <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                    <i data-lucide="file-edit" class="w-4 h-4 text-amber-400"></i>
+                    Escolher Modelo Jurídico Oficial e Abrir Editor Simultâneo
+                  </h3>
+                  <p class="text-xs text-gray-400 mt-0.5">
+                    Clique no botão do modelo desejado para abrir o editor e visualizar a folha oficial em tempo real enquanto preenche.
+                  </p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <select id="templateCategoryFilter" class="portal-input !py-1.5 !text-xs !w-52">
                     <option value="ALL">Todas as categorias</option>
                     <option value="Contratos">Contratos</option>
                     <option value="Petições">Petições</option>
@@ -1199,14 +1231,17 @@
                     <option value="Relatórios">Relatórios</option>
                     <option value="Outros documentos jurídicos">Outros documentos jurídicos</option>
                   </select>
+                  <button id="btnToggleNewTemplate" type="button" class="btn-primary !py-1.5 !px-3 !text-xs shrink-0">
+                    + Novo Modelo
+                  </button>
                 </div>
-                <button id="btnToggleNewTemplate" type="button" class="btn-accent !py-2 !px-3.5 !text-xs shrink-0">
-                  + Compartilhar Modelo
-                </button>
               </div>
 
+              <!-- Botões de Escolha de Cada Modelo Jurídico -->
+              <div id="templateButtonsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-2 border-t border-white/10"></div>
+
               <form id="createTemplateForm" class="hidden p-4 rounded-xl bg-slate-950/70 border border-white/10 space-y-3">
-                <h4 class="text-xs font-bold uppercase tracking-wider text-amber-300">Publicar Novo Modelo Jurídico</h4>
+                <h4 class="text-xs font-bold uppercase tracking-wider text-amber-300">Publicar Novo Modelo Jurídico no Acervo</h4>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <input id="tplTitle" type="text" required placeholder="Título do modelo" class="portal-input !py-1.5 !text-xs" />
                   <select id="tplCategory" required class="portal-input !py-1.5 !text-xs">
@@ -1231,26 +1266,77 @@
                   <button type="submit" class="btn-primary !py-1.5 !px-4 !text-xs">Publicar Modelo</button>
                 </div>
               </form>
+            </div>
 
-              <!-- Editor de Cópia Local / Exportação -->
-              <div id="templateDraftEditor" class="hidden p-4 rounded-xl bg-blue-950/30 border border-blue-500/30 space-y-3">
-                <div class="flex items-center justify-between">
-                  <h4 class="text-xs font-bold uppercase tracking-wider text-blue-200">Editando Cópia de Trabalho</h4>
-                  <button id="btnCloseTemplateDraft" type="button" class="text-xs text-gray-300 hover:text-white">Fechar rascunho</button>
+            <!-- Editor Estilo "Word" + Visualização Simultânea em Folha Oficial -->
+            <div id="templateDraftEditor" class="hidden portal-card p-6 border-amber-500/40 space-y-4">
+              <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-white/10">
+                <div>
+                  <span id="draftTplBadge" class="text-[10px] font-mono-code uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">MODELO SELECIONADO</span>
+                  <h4 class="text-sm font-bold text-white mt-1">Editor de Documento Jurídico &amp; Visualização Simultânea</h4>
                 </div>
-                <input id="draftTplTitle" type="text" class="portal-input !py-1.5 !text-xs" />
-                <textarea id="draftTplBody" rows="7" class="portal-input !text-xs font-mono-code"></textarea>
-                <div class="flex flex-wrap justify-end gap-2">
-                  <button id="btnCopyDraftTpl" type="button" class="btn-primary !py-1.5 !px-3 !text-xs">Copiar Texto</button>
-                  <button id="btnDownloadDraftTpl" type="button" class="btn-accent !py-1.5 !px-3 !text-xs inline-flex items-center gap-1.5">
-                    <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
-                    Baixar PDF
+                <div class="flex flex-wrap items-center gap-2">
+                  <button id="btnCopyDraftTpl" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-white/10 hover:bg-white/15 text-white border border-white/15">
+                    Copiar Texto
                   </button>
+                  <button id="btnDownloadDraftTpl" type="button" class="btn-accent !py-1.5 !px-4 !text-xs inline-flex items-center gap-1.5">
+                    <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                    Baixar PDF Oficial
+                  </button>
+                  <button id="btnCloseTemplateDraft" type="button" class="px-2.5 py-1.5 rounded-lg text-xs text-gray-300 hover:text-white border border-white/10">
+                    Fechar Editor
+                  </button>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                <!-- Coluna Esquerda: Editor de Redação -->
+                <div class="lg:col-span-6 space-y-3 bg-slate-950/60 p-4 rounded-xl border border-white/10">
+                  <label class="block text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                    1. Preenchimento / Edição
+                  </label>
+                  <div>
+                    <label for="draftTplTitle" class="block text-[11px] text-gray-300 mb-1">Título do Documento</label>
+                    <input id="draftTplTitle" type="text" class="portal-input !py-1.5 !text-xs" />
+                  </div>
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div>
+                      <label for="draftTplCaseRef" class="block text-[11px] text-gray-300 mb-1">Nº do Processo / Referência</label>
+                      <input id="draftTplCaseRef" type="text" placeholder="0000000-00.2026.8.00.0001" class="portal-input !py-1.5 !text-xs font-mono-code" />
+                    </div>
+                    <div>
+                      <label for="draftTplStamp" class="block text-[11px] text-gray-300 mb-1">Carimbo / Tarja do Artefato</label>
+                      <input id="draftTplStamp" type="text" value="PEÇA OFICIAL DO PORTAL" class="portal-input !py-1.5 !text-xs font-mono-code uppercase" />
+                    </div>
+                  </div>
+                  <div>
+                    <label for="draftTplBody" class="block text-[11px] text-gray-300 mb-1">Texto do Documento (atualiza ao lado em tempo real)</label>
+                    <textarea id="draftTplBody" rows="16" class="portal-input !text-xs leading-relaxed"></textarea>
+                  </div>
+                </div>
+
+                <!-- Coluna Direita: Folha Oficial Estilo Word (Prévia Simultânea) -->
+                <div class="lg:col-span-6 space-y-2">
+                  <span class="block text-[11px] font-bold uppercase tracking-wider text-blue-300">
+                    2. Visualização Simultânea (Folha Oficial)
+                  </span>
+                  <div id="wordLivePreviewSheet" class="word-sheet-paper space-y-4 max-h-[540px] overflow-y-auto">
+                    <div class="flex items-start justify-between gap-3 border-b-2 border-slate-900 pb-3">
+                      <div>
+                        <p id="wpPortalTitle" class="text-xs font-bold tracking-widest uppercase text-blue-900">PORTAL JUDICIAL</p>
+                        <p id="wpCaseRef" class="text-[11px] text-slate-600 font-mono mt-0.5">Autos: —</p>
+                      </div>
+                      <span id="wpStampBadge" class="doc-stamp">PEÇA OFICIAL</span>
+                    </div>
+                    <h5 id="wpDocTitle" class="text-base font-bold text-slate-950 text-center uppercase tracking-wide">—</h5>
+                    <div id="wpDocBody" class="text-xs text-slate-800 whitespace-pre-line"></div>
+                    <div id="wpDocSignature" class="pt-6 mt-6 border-t border-slate-300 text-[11px] text-slate-600 text-center"></div>
+                  </div>
                 </div>
               </div>
             </div>
 
-            <div id="templatesListContainer" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+            <div id="templatesListContainer" class="hidden"></div>
           </div>
 
           <!-- 4. LEGISLAÇÃO -->
@@ -2538,6 +2624,7 @@
       }
 
       const filings = data || [];
+      lastLoadedFilingsCache = filings;
       document.getElementById("tabFilingsCount").textContent = filings.length;
 
       if (filings.length === 0) {
@@ -2568,12 +2655,18 @@
                 Protocolado por <strong class="text-gray-200">${escapeHtml(author?.full_name || "Membro")}</strong>
                 (@${escapeHtml(author?.username || "usuario")}) em ${new Date(f.created_at).toLocaleString("pt-BR")}
               </span>
-              ${f.attachment_path ? `
-                <button type="button" data-download-filing="${escapeHtml(f.attachment_path)}" class="px-2.5 py-1 rounded bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 font-medium flex items-center gap-1.5">
-                  <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
-                  Abrir Anexo (${escapeHtml(f.attachment_name || "arquivo")})
+              <div class="flex flex-wrap items-center gap-2">
+                ${f.attachment_path ? `
+                  <button type="button" data-download-filing="${escapeHtml(f.attachment_path)}" class="px-2.5 py-1 rounded bg-white/5 hover:bg-white/10 text-gray-200 border border-white/15 font-medium flex items-center gap-1.5">
+                    <i data-lucide="paperclip" class="w-3.5 h-3.5"></i>
+                    Anexo (${escapeHtml(f.attachment_name || "arquivo")})
+                  </button>
+                ` : ""}
+                <button type="button" data-pdf-filing="${f.id}" class="px-2.5 py-1 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 font-semibold flex items-center gap-1.5">
+                  <i data-lucide="file-badge-2" class="w-3.5 h-3.5"></i>
+                  PDF Oficial
                 </button>
-              ` : ""}
+              </div>
             </div>
           </article>
         `;
@@ -2590,6 +2683,26 @@
             return;
           }
           window.open(signed.signedUrl, "_blank", "noopener,noreferrer");
+        });
+      });
+
+      container.querySelectorAll("[data-pdf-filing]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const filing = lastLoadedFilingsCache.find(x => x.id === btn.dataset.pdfFiling);
+          if (!filing) return;
+          const proc = accessibleCasesCache.find(c => c.id === filing.case_id);
+          const author = allProfilesCache.find(p => p.id === filing.author_id);
+          const visLabel = VISIBILITY_LABELS[filing.visibility]?.label || filing.visibility;
+
+          downloadOfficialArtifactPdf({
+            title: filing.title,
+            category: `Peça Processual • ${filing.filing_type}`,
+            stamp: `AUTOS • ${visLabel}`,
+            caseNumber: proc?.case_number || "",
+            bodyText: filing.content_text || `[Documento juntado aos autos sem teor textual digitado. Anexo: ${filing.attachment_name || "nenhum"}]`,
+            signerName: author ? `${author.full_name} (@${author.username}) — ${author.role}` : undefined,
+            filenameBase: `peca_${proc?.case_number || "autos"}_${filing.title}`
+          });
         });
       });
     }
@@ -2705,6 +2818,9 @@
       const btn = document.getElementById("btnSubmitNewCase");
       btn.disabled = true;
 
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      const actorUuid = session?.user?.id || currentUser?.id || currentProfile.id;
+
       const { data: created, error } = await supabaseClient
         .from("judicial_cases")
         .insert({
@@ -2714,7 +2830,7 @@
           category_custom: categoryCustom,
           status,
           summary,
-          created_by: currentProfile.id,
+          created_by: actorUuid,
           rapporteur_id: rapporteurId
         })
         .select("*")
@@ -2723,7 +2839,11 @@
       btn.disabled = false;
 
       if (error) {
-        showToast("Erro ao instaurar processo: " + error.message, "error");
+        if (/row-level security/i.test(error.message)) {
+          showToast("Erro de permissão RLS em judicial_cases: execute o SQL de correção da política judicial_cases_insert no Supabase.", "error");
+        } else {
+          showToast("Erro ao instaurar processo: " + error.message, "error");
+        }
         return;
       }
 
@@ -3389,6 +3509,7 @@ OUTORGANTE`
     }
 
     function renderLegalTemplates() {
+      renderTemplateButtonsBar();
       const container = document.getElementById("templatesListContainer");
       if (!container) return;
 
@@ -4820,6 +4941,7 @@ OUTORGANTE`
       }
 
       const items = data || [];
+      lastLoadedCitationsCache = items;
       if (items.length === 0) {
         listEl.innerHTML = `<p class="text-[11px] text-gray-400">Nenhuma citação emitida para cidadãos neste processo.</p>`;
         return;
@@ -4832,9 +4954,10 @@ OUTORGANTE`
             <span class="text-amber-300 ml-1">(${escapeHtml(c.citizen_condition)})</span>
             <span class="block text-[10px] text-gray-400">${c.used_at ? "Cadastro concluído e vinculado" : "Aguardando registro do cidadão"}</span>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2.5">
             <code class="px-2 py-0.5 rounded bg-amber-500/15 text-amber-200 border border-amber-500/30 font-mono-code text-[11px]">${escapeHtml(c.citation_code)}</code>
             <button type="button" data-copy-cit="${escapeHtml(c.citation_code)}" class="text-[11px] text-blue-300 hover:underline">Copiar</button>
+            <button type="button" data-pdf-cit="${c.id}" class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-500/40 text-[11px] font-semibold">PDF Citação</button>
           </div>
         </div>
       `).join("");
@@ -4845,6 +4968,261 @@ OUTORGANTE`
           showToast("Código de citação copiado!", "success");
         });
       });
+
+      listEl.querySelectorAll("[data-pdf-cit]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const cit = lastLoadedCitationsCache.find(x => x.id === btn.dataset.pdfCit);
+          if (!cit) return;
+          const proc = accessibleCasesCache.find(c => c.id === cit.case_id);
+          const issuer = allProfilesCache.find(p => p.id === cit.issued_by);
+
+          const text = [
+            "MANDADO / CITAÇÃO DE COMPARECIMENTO E CADASTRO NO PORTAL",
+            "",
+            `Citado(a): ${cit.citizen_full_name}`,
+            `Condição nos Autos: ${cit.citizen_condition}`,
+            `Código de Validação para Cadastro: ${cit.citation_code}`,
+            `Data da Expedição: ${new Date(cit.created_at).toLocaleString("pt-BR")}`,
+            "",
+            "Fica o(a) cidadão(ã) acima qualificado(a) devidamente citado(a) para tomar ciência do trâmite processual e realizar seu acesso no portal utilizando o número deste processo e o código de citação informado."
+          ].join("\n");
+
+          downloadOfficialArtifactPdf({
+            title: `Citação Processual — ${cit.citizen_full_name}`,
+            category: `Citação (${cit.citizen_condition})`,
+            stamp: "CITAÇÃO EXPEDIDA",
+            caseNumber: proc?.case_number || "",
+            bodyText: text,
+            signerName: issuer ? `Expedido por: ${issuer.full_name} (@${issuer.username}) — ${issuer.role}` : undefined,
+            filenameBase: `citacao_${cit.citation_code}`
+          });
+        });
+      });
+    }
+
+    let lastLoadedFilingsCache = [];
+    let lastLoadedCitationsCache = [];
+    let activeSelectedTemplateCategory = "Modelo Oficial";
+
+    function buildOfficialArtifactHeader(doc, { artifactTitle, categoryLabel, stampText, caseNumber }) {
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const marginX = 20;
+      const topY = 18;
+
+      const portalTitle = (document.getElementById("sidebarPortalTitle")?.textContent || "PORTAL JUDICIAL").trim().toUpperCase();
+      const portalSub = (document.getElementById("sidebarPortalSubtitle")?.textContent || "AMBIENTE PROCESSUAL E INVESTIGATIVO").trim();
+      const protocolCode = `PROT-${new Date().getFullYear()}-${String(Math.floor(10000 + Math.random() * 89999))}`;
+      const issuedAt = new Date().toLocaleString("pt-BR");
+
+      // Faixa superior institucional
+      doc.setFillColor(15, 23, 42);
+      doc.rect(0, 0, pageWidth, 10, "F");
+      doc.setFillColor(180, 83, 9);
+      doc.rect(0, 10, pageWidth, 1.5, "F");
+
+      doc.setFont("times", "bold");
+      doc.setFontSize(12);
+      doc.setTextColor(30, 58, 138);
+      doc.text(portalTitle, marginX, topY + 4);
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(8);
+      doc.setTextColor(90, 98, 112);
+      doc.text(`${portalSub}  •  ${categoryLabel || "Artefato Oficial"}`, marginX, topY + 9);
+      doc.text(`Protocolo: ${protocolCode}  •  Emitido: ${issuedAt}`, marginX, topY + 13.5);
+      if (caseNumber) {
+        doc.setFont("courier", "bold");
+        doc.setFontSize(8.5);
+        doc.setTextColor(30, 41, 59);
+        doc.text(`PROCESSO / AUTOS: ${caseNumber}`, marginX, topY + 18.5);
+      }
+
+      // Carimbo oficial no canto superior direito
+      if (stampText) {
+        doc.setDrawColor(153, 27, 27);
+        doc.setLineWidth(0.5);
+        const boxW = 54;
+        const boxX = pageWidth - marginX - boxW;
+        doc.rect(boxX, topY - 1, boxW, 11);
+        doc.setFont("courier", "bold");
+        doc.setFontSize(7.5);
+        doc.setTextColor(153, 27, 27);
+        doc.text(String(stampText).toUpperCase().slice(0, 28), boxX + boxW / 2, topY + 5.5, { align: "center" });
+      }
+
+      const lineY = caseNumber ? topY + 22 : topY + 17;
+      doc.setDrawColor(180, 83, 9);
+      doc.setLineWidth(0.5);
+      doc.line(marginX, lineY, pageWidth - marginX, lineY);
+
+      let y = lineY + 8;
+      doc.setFont("times", "bold");
+      doc.setFontSize(13.5);
+      doc.setTextColor(15, 23, 42);
+      const titleLines = doc.splitTextToSize(String(artifactTitle || "DOCUMENTO OFICIAL"), pageWidth - marginX * 2);
+      doc.text(titleLines, marginX, y);
+      y += titleLines.length * 6 + 4;
+
+      return { y, portalTitle, protocolCode, issuedAt };
+    }
+
+    function appendOfficialFooter(doc, portalTitle, signerText) {
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const marginX = 20;
+      const totalPages = doc.getNumberOfPages();
+
+      for (let i = 1; i <= totalPages; i++) {
+        doc.setPage(i);
+        doc.setDrawColor(203, 213, 225);
+        doc.setLineWidth(0.3);
+        doc.line(marginX, pageHeight - 16, pageWidth - marginX, pageHeight - 16);
+
+        doc.setFont("helvetica", "italic");
+        doc.setFontSize(7.5);
+        doc.setTextColor(100, 116, 139);
+        if (signerText) {
+          doc.text(signerText, marginX, pageHeight - 11.5);
+        }
+        doc.setFont("helvetica", "normal");
+        doc.text(`${portalTitle} — Artefato Digital  |  Pág. ${i}/${totalPages}`, pageWidth - marginX, pageHeight - 11.5, { align: "right" });
+      }
+    }
+
+    function downloadOfficialArtifactPdf({ title, category, stamp, caseNumber, bodyText, signerName, filenameBase }) {
+      const jsPdfLib = window.jspdf?.jsPDF;
+      if (!jsPdfLib) {
+        showToast("Biblioteca PDF carregando. Tente novamente em instantes.", "warning");
+        return;
+      }
+
+      const doc = new jsPdfLib({ orientation: "portrait", unit: "mm", format: "a4" });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const marginX = 20;
+      const marginBottom = 22;
+      const usableWidth = pageWidth - marginX * 2;
+
+      const { y: startY, portalTitle } = buildOfficialArtifactHeader(doc, {
+        artifactTitle: title,
+        categoryLabel: category,
+        stampText: stamp,
+        caseNumber
+      });
+
+      let cursorY = startY;
+      doc.setFont("times", "normal");
+      doc.setFontSize(11);
+      doc.setTextColor(20, 24, 32);
+      const lineHeight = 5.6;
+      const paragraphs = String(bodyText || "").split("
+");
+
+      for (const para of paragraphs) {
+        if (para.trim() === "") {
+          cursorY += lineHeight * 0.7;
+          if (cursorY > pageHeight - marginBottom) {
+            doc.addPage();
+            cursorY = 22;
+          }
+          continue;
+        }
+        const wrapped = doc.splitTextToSize(para, usableWidth);
+        for (const line of wrapped) {
+          if (cursorY > pageHeight - marginBottom) {
+            doc.addPage();
+            cursorY = 22;
+          }
+          doc.text(line, marginX, cursorY);
+          cursorY += lineHeight;
+        }
+      }
+
+      const signerLine = signerName
+        ? `Registrado por: ${signerName}`
+        : (currentProfile ? `Emitido por: ${currentProfile.full_name} (@${currentProfile.username}) — ${currentProfile.role}` : "Portal Judicial");
+
+      appendOfficialFooter(doc, portalTitle, signerLine);
+
+      const safeName = String(filenameBase || title || "artefato_oficial")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "")
+        .replace(/[^a-z0-9]+/g, "_")
+        .replace(/^_+|_+$/g, "") || "artefato_oficial";
+
+      doc.save(`${safeName}.pdf`);
+      showToast(`PDF Oficial "${safeName}.pdf" gerado!`, "success");
+    }
+
+    function renderTemplateButtonsBar() {
+      const grid = document.getElementById("templateButtonsGrid");
+      if (!grid) return;
+
+      const cat = document.getElementById("templateCategoryFilter")?.value || "ALL";
+      const items = legalTemplatesCache.filter(t => cat === "ALL" || t.category === cat);
+
+      if (items.length === 0) {
+        grid.innerHTML = `<p class="text-xs text-gray-400 col-span-full py-3">Nenhum modelo encontrado para esta categoria.</p>`;
+        return;
+      }
+
+      grid.innerHTML = items.map(t => `
+        <button type="button" data-pick-tpl="${t.id}"
+          class="p-3 rounded-xl bg-slate-950/70 hover:bg-blue-950/50 border border-white/10 hover:border-amber-500/50 text-left transition flex flex-col justify-between gap-2">
+          <div>
+            <span class="text-[10px] font-mono-code uppercase px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">${escapeHtml(t.category)}</span>
+            <p class="text-xs font-bold text-white mt-1.5 line-clamp-2">${escapeHtml(t.title)}</p>
+          </div>
+          <span class="text-[11px] text-amber-300 font-semibold flex items-center gap-1">
+            <i data-lucide="file-edit" class="w-3.5 h-3.5"></i>
+            Abrir no Editor
+          </span>
+        </button>
+      `).join("");
+
+      lucide.createIcons();
+
+      grid.querySelectorAll("[data-pick-tpl]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const tpl = legalTemplatesCache.find(x => x.id === btn.dataset.pickTpl);
+          if (!tpl) return;
+          openTemplateWordEditor(tpl);
+        });
+      });
+    }
+
+    function openTemplateWordEditor(tpl) {
+      activeSelectedTemplateCategory = tpl.category || "Modelo Oficial";
+      const activeCase = accessibleCasesCache.find(c => c.id === selectedCaseId);
+
+      const editor = document.getElementById("templateDraftEditor");
+      editor.classList.remove("hidden");
+      document.getElementById("draftTplBadge").textContent = `MODELO: ${activeSelectedTemplateCategory.toUpperCase()}`;
+      document.getElementById("draftTplTitle").value = tpl.title || "";
+      document.getElementById("draftTplCaseRef").value = activeCase?.case_number || "";
+      document.getElementById("draftTplStamp").value = `MODELO • ${activeSelectedTemplateCategory}`;
+      document.getElementById("draftTplBody").value = tpl.body_template || "";
+
+      syncWordLivePreview();
+      editor.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function syncWordLivePreview() {
+      const portalName = (document.getElementById("sidebarPortalTitle")?.textContent || "PORTAL JUDICIAL").trim().toUpperCase();
+      const title = document.getElementById("draftTplTitle")?.value || "Documento Jurídico";
+      const caseRef = document.getElementById("draftTplCaseRef")?.value.trim();
+      const stamp = document.getElementById("draftTplStamp")?.value.trim() || "PEÇA OFICIAL";
+      const body = document.getElementById("draftTplBody")?.value || "";
+
+      document.getElementById("wpPortalTitle").textContent = portalName;
+      document.getElementById("wpCaseRef").textContent = caseRef ? `Autos / Processo: ${caseRef}` : "Documento Avulso do Acervo";
+      document.getElementById("wpStampBadge").textContent = stamp;
+      document.getElementById("wpDocTitle").textContent = title;
+      document.getElementById("wpDocBody").textContent = body;
+      document.getElementById("wpDocSignature").textContent = currentProfile
+        ? `Subscrito por: ${currentProfile.full_name} (@${currentProfile.username}) — ${currentProfile.role}`
+        : "Portal Judicial";
     }
 
     // =========================================================================
@@ -5131,10 +5509,24 @@ OUTORGANTE`
         await navigator.clipboard.writeText(document.getElementById("draftTplBody").value);
         showToast("Rascunho copiado!", "success");
       });
+      ["draftTplTitle", "draftTplCaseRef", "draftTplStamp", "draftTplBody"].forEach(id => {
+        document.getElementById(id)?.addEventListener("input", syncWordLivePreview);
+      });
+
       document.getElementById("btnDownloadDraftTpl").addEventListener("click", () => {
-        const title = document.getElementById("draftTplTitle").value.trim() || "Modelo Jurídico (Cópia)";
+        const title = document.getElementById("draftTplTitle").value.trim() || "Modelo Jurídico Oficial";
+        const caseRef = document.getElementById("draftTplCaseRef").value.trim();
+        const stamp = document.getElementById("draftTplStamp").value.trim() || "PEÇA OFICIAL";
         const body = document.getElementById("draftTplBody").value;
-        downloadTemplateAsPdf(title, "Cópia de Trabalho", body);
+
+        downloadOfficialArtifactPdf({
+          title,
+          category: `Modelo Jurídico • ${activeSelectedTemplateCategory}`,
+          stamp,
+          caseNumber: caseRef,
+          bodyText: body,
+          filenameBase: title
+        });
       });
 
       ["legSearchKeyword", "legSearchLaw", "legValidityFilter"].forEach(id => {
