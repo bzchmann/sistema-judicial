@@ -243,7 +243,7 @@
 </head>
 <body class="antialiased selection:bg-amber-600/30 selection:text-amber-100">
 
-  <!-- Barra de Configuração Supabase (exibida apenas se credenciais ainda não estiverem salvas) -->
+  <!-- Barra de Configuração Supabase (restrita ao Administrador Supremo) -->
   <div id="configBanner" class="hidden bg-amber-950/90 border-b border-amber-600/40 px-4 py-3 text-xs text-amber-100">
     <div class="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-3">
       <div class="flex items-start md:items-center gap-2">
@@ -315,10 +315,7 @@
 
         <div class="pt-6 mt-8 border-t border-white/10 flex items-center justify-between text-[11px] text-gray-400">
           <span>Supabase Auth + RLS</span>
-          <button id="btnOpenCfgFromAuth" type="button" class="text-amber-400 hover:underline flex items-center gap-1">
-            <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
-            Configurar API
-          </button>
+          <span class="text-gray-500">Acesso Restrito ao Comando</span>
         </div>
       </section>
 
@@ -1614,6 +1611,30 @@
                   </div>
                 </div>
               </form>
+
+              <!-- Configuração de URL e Chave Pública (Exclusivo Administrador Supremo) -->
+              <div id="adminApiConfigBox" class="hidden pt-5 border-t border-amber-500/30 space-y-3">
+                <div>
+                  <span class="text-[10px] font-mono-code uppercase tracking-wider text-amber-300">Exclusivo Administrador Supremo</span>
+                  <h4 class="text-sm font-bold text-white">Credenciais de Conexão do Banco (URL e Chave Pública)</h4>
+                  <p class="text-xs text-gray-400">Visível e editável apenas para a conta do Administrador Supremo.</p>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label for="adminCfgUrl" class="block text-[11px] font-semibold uppercase text-gray-300 mb-1">URL do Projeto</label>
+                    <input id="adminCfgUrl" type="url" class="portal-input !py-1.5 !text-xs font-mono-code" />
+                  </div>
+                  <div>
+                    <label for="adminCfgKey" class="block text-[11px] font-semibold uppercase text-gray-300 mb-1">Chave Pública (publishable / anon)</label>
+                    <input id="adminCfgKey" type="text" class="portal-input !py-1.5 !text-xs font-mono-code" />
+                  </div>
+                </div>
+                <div class="flex justify-end">
+                  <button id="btnAdminSaveApiCreds" type="button" class="btn-primary !py-1.5 !px-4 !text-xs">
+                    Salvar Credenciais da API
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </section>
@@ -1650,7 +1671,34 @@
       return initSupabase();
     }
 
+    function canManageApiConfig() {
+      return Boolean(currentProfile && currentProfile.is_supreme_admin === true);
+    }
+
+    function syncApiConfigVisibility() {
+      const banner = document.getElementById("configBanner");
+      const adminApiBox = document.getElementById("adminApiConfigBox");
+      const allowed = canManageApiConfig();
+
+      if (!allowed) {
+        if (banner) banner.classList.add("hidden");
+        if (adminApiBox) adminApiBox.classList.add("hidden");
+        return;
+      }
+
+      const { url, key } = getStoredSupabaseConfig();
+      const urlEl = document.getElementById("cfgSupabaseUrl");
+      const keyEl = document.getElementById("cfgSupabaseAnon");
+      if (urlEl) urlEl.value = url;
+      if (keyEl) keyEl.value = key;
+      if (adminApiBox) adminApiBox.classList.remove("hidden");
+    }
+
     function openConfigBanner(focusUrl = true) {
+      if (!canManageApiConfig()) {
+        showToast("A configuração de URL e chave da API é restrita ao Administrador Supremo.", "error");
+        return;
+      }
       const { url, key } = getStoredSupabaseConfig();
       document.getElementById("cfgSupabaseUrl").value = url;
       document.getElementById("cfgSupabaseAnon").value = key;
@@ -1665,12 +1713,19 @@
     function initSupabase() {
       const { url, key } = getStoredSupabaseConfig();
       const banner = document.getElementById("configBanner");
-      document.getElementById("cfgSupabaseUrl").value = url;
-      document.getElementById("cfgSupabaseAnon").value = key;
+
+      if (canManageApiConfig()) {
+        document.getElementById("cfgSupabaseUrl").value = url;
+        document.getElementById("cfgSupabaseAnon").value = key;
+      } else {
+        document.getElementById("cfgSupabaseUrl").value = "";
+        document.getElementById("cfgSupabaseAnon").value = "";
+        banner.classList.add("hidden");
+      }
 
       if (!url || !key) {
         supabaseClient = null;
-        banner.classList.remove("hidden");
+        if (canManageApiConfig()) banner.classList.remove("hidden");
         return null;
       }
 
@@ -1680,14 +1735,19 @@
             persistSession: true,
             autoRefreshToken: true,
             detectSessionInUrl: true
+          },
+          realtime: {
+            params: {
+              eventsPerSecond: 20
+            }
           }
         });
         banner.classList.add("hidden");
         return supabaseClient;
       } catch (err) {
         supabaseClient = null;
-        banner.classList.remove("hidden");
-        showToast("URL ou chave do Supabase inválida: " + err.message, "error");
+        if (canManageApiConfig()) banner.classList.remove("hidden");
+        showToast("Falha ao inicializar conexão com o servidor.", "error");
         return null;
       }
     }
@@ -1977,9 +2037,11 @@
         .maybeSingle();
       if (appearance) applyPortalAppearance(appearance);
 
+      syncApiConfigVisibility();
       await renderProfileUI();
       await Promise.all([loadCasesModule(), loadLibraryModule(), loadSocialModule()]);
       subscribeSocialRealtime();
+      startLiveSyncLoop();
 
         document.getElementById("authView").classList.add("hidden");
         document.getElementById("appShell").classList.remove("hidden");
@@ -3371,22 +3433,74 @@
       await loadConversationMessages(friendId);
     }
 
-    async function loadConversationMessages(friendId) {
-      if (!supabaseClient || !currentProfile || !friendId) return;
+    let isFetchingMessages = false;
 
-      const { data, error } = await supabaseClient
-        .from("direct_messages")
-        .select("*")
-        .or(`and(sender_id.eq.${currentProfile.id},recipient_id.eq.${friendId}),and(sender_id.eq.${friendId},recipient_id.eq.${currentProfile.id})`)
-        .order("created_at", { ascending: true });
+    async function loadConversationMessages(friendId, forceRender = false) {
+      if (!supabaseClient || !currentProfile || !friendId || isFetchingMessages) return;
+      isFetchingMessages = true;
+      try {
+        const { data, error } = await supabaseClient
+          .from("direct_messages")
+          .select("*")
+          .or(`and(sender_id.eq.${currentProfile.id},recipient_id.eq.${friendId}),and(sender_id.eq.${friendId},recipient_id.eq.${currentProfile.id})`)
+          .order("created_at", { ascending: true });
 
-      if (error) {
-        showToast("Erro ao carregar mensagens: " + error.message, "error");
-        return;
+        if (error || !data) return;
+
+        const prevFingerprint = chatMessagesCache
+          .map(m => `${m.id}:${m.body}:${m.edited_at || ""}:${m.deleted_at || ""}`)
+          .join("|");
+        const nextFingerprint = data
+          .map(m => `${m.id}:${m.body}:${m.edited_at || ""}:${m.deleted_at || ""}`)
+          .join("|");
+
+        chatMessagesCache = data;
+        if (forceRender || prevFingerprint !== nextFingerprint) {
+          await renderMessagesFeed();
+        }
+      } finally {
+        isFetchingMessages = false;
       }
+    }
 
-      chatMessagesCache = data || [];
-      await renderMessagesFeed();
+    let liveSyncInterval = null;
+    let lastSeenNotifId = null;
+
+    function startLiveSyncLoop() {
+      stopLiveSyncLoop();
+      liveSyncInterval = setInterval(async () => {
+        if (!supabaseClient || !currentProfile) return;
+
+        if (activeChatFriendId) {
+          await loadConversationMessages(activeChatFriendId, false);
+        }
+
+        const { data: notifs } = await supabaseClient
+          .from("notifications")
+          .select("*")
+          .eq("user_id", currentProfile.id)
+          .order("created_at", { ascending: false })
+          .limit(60);
+
+        if (Array.isArray(notifs)) {
+          const newest = notifs[0];
+          if (newest && !newest.is_read && newest.id !== lastSeenNotifId) {
+            if (lastSeenNotifId !== null) {
+              showToast(`${newest.title}: ${newest.message}`, "info");
+            }
+            lastSeenNotifId = newest.id;
+          }
+          notificationsCache = notifs;
+          renderNotificationsList();
+        }
+      }, 1000);
+    }
+
+    function stopLiveSyncLoop() {
+      if (liveSyncInterval) {
+        clearInterval(liveSyncInterval);
+        liveSyncInterval = null;
+      }
     }
 
     async function renderMessagesFeed() {
@@ -3585,16 +3699,20 @@
         mediaMime = pendingMediaFile.type;
       }
 
-      const { error } = await supabaseClient.from("direct_messages").insert({
-        sender_id: currentProfile.id,
-        recipient_id: activeChatFriendId,
-        message_type: msgType,
-        body: bodyText,
-        media_path: mediaPath,
-        media_name: mediaName,
-        media_mime: mediaMime,
-        media_duration_sec: pendingAudioDuration
-      });
+      const { data: insertedMsg, error } = await supabaseClient
+        .from("direct_messages")
+        .insert({
+          sender_id: currentProfile.id,
+          recipient_id: activeChatFriendId,
+          message_type: msgType,
+          body: bodyText,
+          media_path: mediaPath,
+          media_name: mediaName,
+          media_mime: mediaMime,
+          media_duration_sec: pendingAudioDuration
+        })
+        .select("*")
+        .single();
 
       btn.disabled = false;
 
@@ -3602,6 +3720,14 @@
         showToast("Falha ao enviar mensagem: " + error.message, "error");
         return;
       }
+
+      if (insertedMsg && !chatMessagesCache.some(m => m.id === insertedMsg.id)) {
+        chatMessagesCache.push(insertedMsg);
+        await renderMessagesFeed();
+      }
+
+      document.getElementById("chatMessageInput").value = "";
+      clearPendingChatFile();
 
       await supabaseClient.rpc("send_user_notification", {
         p_target_user_id: activeChatFriendId,
@@ -3611,9 +3737,7 @@
         p_link_target: "social"
       });
 
-      document.getElementById("chatMessageInput").value = "";
-      clearPendingChatFile();
-      await loadConversationMessages(activeChatFriendId);
+      await loadConversationMessages(activeChatFriendId, true);
     }
 
     async function toggleAudioRecording() {
@@ -3837,6 +3961,13 @@
       if (!appRes.error && appRes.data) {
         savedPortalAppearanceCache = appRes.data;
         populateDesignEditorForm(appRes.data);
+      }
+      if (isSupreme) {
+        const { url, key } = getStoredSupabaseConfig();
+        const uEl = document.getElementById("adminCfgUrl");
+        const kEl = document.getElementById("adminCfgKey");
+        if (uEl) uEl.value = url;
+        if (kEl) kEl.value = key;
       }
 
       renderAdminUsersList();
@@ -4132,13 +4263,17 @@
       lucide.createIcons();
 
       // Eventos de configuração Supabase
-      document.getElementById("btnOpenCfgFromAuth").addEventListener("click", () => {
-        document.getElementById("configBanner").classList.toggle("hidden");
+      document.getElementById("btnOpenCfgFromAuth")?.addEventListener("click", () => {
+        openConfigBanner(true);
       });
 
-      document.getElementById("btnSaveSupabaseCfg").addEventListener("click", () => {
-        const url = document.getElementById("cfgSupabaseUrl").value.trim();
-        const key = document.getElementById("cfgSupabaseAnon").value.trim();
+      const saveApiHandler = async (urlVal, keyVal) => {
+        if (!canManageApiConfig()) {
+          showToast("Apenas o Administrador Supremo pode alterar URL ou chave da API.", "error");
+          return;
+        }
+        const url = (urlVal || "").trim();
+        const key = (keyVal || "").trim();
         if (!url || !key) {
           showToast("Preencha a URL e a chave pública do Supabase.", "warning");
           return;
@@ -4146,8 +4281,30 @@
         localStorage.setItem("pj_supabase_url", url);
         localStorage.setItem("pj_supabase_anon_key", key);
         initSupabase();
-        showToast("Credenciais do Supabase salvas no navegador.", "success");
-        bootstrapAuthListener();
+        if (currentProfile) {
+          await supabaseClient.from("moderation_logs").insert({
+            actor_id: currentProfile.id,
+            actor_username: currentProfile.username,
+            action_type: "CONFIG_API",
+            details: "Atualizou as credenciais públicas de conexão do Supabase no portal."
+          });
+        }
+        showToast("Credenciais da API salvas e persistidas.", "success");
+        await bootstrapAuthListener();
+      };
+
+      document.getElementById("btnSaveSupabaseCfg").addEventListener("click", () => {
+        saveApiHandler(
+          document.getElementById("cfgSupabaseUrl").value,
+          document.getElementById("cfgSupabaseAnon").value
+        );
+      });
+
+      document.getElementById("btnAdminSaveApiCreds")?.addEventListener("click", () => {
+        saveApiHandler(
+          document.getElementById("adminCfgUrl").value,
+          document.getElementById("adminCfgKey").value
+        );
       });
 
       // Abas de Auth
@@ -4172,6 +4329,8 @@
 
       // Logout
       document.getElementById("btnLogout").addEventListener("click", async () => {
+        stopLiveSyncLoop();
+        lastSeenNotifId = null;
         if (socialRealtimeChannel && supabaseClient) { supabaseClient.removeChannel(socialRealtimeChannel); socialRealtimeChannel = null; }
         if (supabaseClient) await supabaseClient.auth.signOut();
         currentUser = null;
