@@ -5115,8 +5115,7 @@ OUTORGANTE`
       doc.setFontSize(11);
       doc.setTextColor(20, 24, 32);
       const lineHeight = 5.6;
-      const paragraphs = String(bodyText || "").split("
-");
+      const paragraphs = String(bodyText || "").split("\n");
 
       for (const para of paragraphs) {
         if (para.trim() === "") {
