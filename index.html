@@ -596,8 +596,8 @@
     // CONFIGURAÇÃO SUPABASE (APENAS CHAVE PÚBLICA ANON / PUBLISHABLE)
     // =========================================================================
     // Se desejar deixar fixo no código para o GitHub Pages, preencha abaixo:
-    const NEXT_PUBLIC_SUPABASE_URL = https://tnvkihghwmwzqzgrornh.supabase.co = "";
-    const NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = sb_publishable_5fMNXUn_F8I31b9-ODHW_A_TFLAFw = "";
+    const DEFAULT_SUPABASE_URL = "https://tnvkihghwmwzqzgrornh.supabase.co";
+    const DEFAULT_SUPABASE_ANON_KEY = "sb_publishable_5fMNXUn_F8I31b9-ODHW_A_TFLAFwYu";
 
     let supabaseClient = null;
     let currentUser = null;
@@ -605,8 +605,8 @@
     let autoSaveTimer = null;
 
     function getStoredSupabaseConfig() {
-      const url = (localStorage.getItem("pj_supabase_url") ||  https://tnvkihghwmwzqzgrornh.supabase.co || "").trim();
-      const key = (localStorage.getItem("pj_supabase_anon_key") || sb_publishable_5fMNXUn_F8I31b9-ODHW_A_TFLAFw || "").trim();
+      const url = (localStorage.getItem("pj_supabase_url") || DEFAULT_SUPABASE_URL || "").trim();
+      const key = (localStorage.getItem("pj_supabase_anon_key") || DEFAULT_SUPABASE_ANON_KEY || "").trim();
       return { url, key };
     }
 
