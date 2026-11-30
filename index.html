@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal Judicial — Ambiente Processual e Investigativo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --portal-primary: #1e3a8a;
+      --portal-accent: #b45309;
+      --portal-bg: #0b0f17;
+      --portal-surface: #111827;
+      --portal-surface-alt: #161f30;
+      --portal-text: #f3f4f6;
+      --portal-muted: #9ca3af;
+      --portal-border: rgba(255, 255, 255, 0.08);
+      --portal-font: 'Inter', system-ui, -apple-system, sans-serif;
+      --portal-radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background-color: var(--portal-bg);
+      color: var(--portal-text);
+      font-family: var(--portal-font);
+      min-height: 100vh;
+      background-image:
+        radial-gradient(circle at 15% 15%, rgba(30, 58, 138, 0.16), transparent 40%),
+        radial-gradient(circle at 85% 85%, rgba(180, 83, 9, 0.12), transparent 45%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+    }
+
+    .font-serif-title {
+      font-family: 'Cinzel', Georgia, serif;
+    }
+
+    .font-mono-code {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .portal-card {
+      background: color-mix(in srgb, var(--portal-surface) 92%, transparent);
+      border: 1px solid var(--portal-border);
+      border-radius: var(--portal-radius);
+      backdrop-filter: blur(12px);
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    .portal-input {
+      width: 100%;
+      background: rgba(9, 13, 22, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: calc(var(--portal-radius) - 2px);
+      color: var(--portal-text);
+      padding: 0.65rem 0.85rem;
+      font-size: 0.9rem;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .portal-input:focus {
+      outline: none;
+      border-color: var(--portal-accent);
+      box-shadow: 0 0 0 3px rgba(180, 83, 9, 0.22);
+    }
+
+    .portal-input:disabled,
+    .portal-input[readonly] {
+      opacity: 0.72;
+      cursor: not-allowed;
+      background: rgba(15, 23, 42, 0.55);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--portal-primary), color-mix(in srgb, var(--portal-primary) 75%, #000));
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: calc(var(--portal-radius) - 2px);
+      padding: 0.65rem 1.1rem;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: transform 0.14s ease, filter 0.18s ease;
+      cursor: pointer;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.12);
+    }
+
+    .btn-primary:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-accent {
+      background: linear-gradient(135deg, var(--portal-accent), color-mix(in srgb, var(--portal-accent) 75%, #000));
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: calc(var(--portal-radius) - 2px);
+      padding: 0.6rem 1rem;
+      font-weight: 600;
+      font-size: 0.875rem;
+      cursor: pointer;
+      transition: filter 0.18s ease;
+    }
+
+    .btn-accent:hover:not(:disabled) {
+      filter: brightness(1.12);
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      width: 100%;
+      padding: 0.65rem 0.9rem;
+      border-radius: calc(var(--portal-radius) - 2px);
+      color: var(--portal-muted);
+      font-size: 0.88rem;
+      font-weight: 500;
+      transition: all 0.16s ease;
+      text-align: left;
+    }
+
+    .nav-item:hover {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--portal-text);
+    }
+
+    .nav-item.active {
+      background: linear-gradient(90deg, rgba(30, 58, 138, 0.35), rgba(180, 83, 9, 0.18));
+      color: #ffffff;
+      border-left: 3px solid var(--portal-accent);
+    }
+
+    .role-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.2rem 0.6rem;
+      border-radius: 9999px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-600/30 selection:text-amber-100">
+
+  <!-- Barra de Configuração Supabase (exibida apenas se credenciais ainda não estiverem salvas) -->
+  <div id="configBanner" class="hidden bg-amber-950/90 border-b border-amber-600/40 px-4 py-3 text-xs text-amber-100">
+    <div class="max-w-6xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div class="flex items-start md:items-center gap-2">
+        <i data-lucide="key-round" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5 md:mt-0"></i>
+        <span>
+          <strong>Conexão Supabase:</strong> Informe a <em>Project URL</em> e a chave pública (<code>anon / publishable</code>) do seu projeto para ativar autenticação e banco de dados.
+        </span>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <input id="cfgSupabaseUrl" type="url" placeholder="https://seu-projeto.supabase.co" class="portal-input !py-1.5 !px-2.5 !text-xs !w-56" />
+        <input id="cfgSupabaseAnon" type="text" placeholder="Chave anon / publishable" class="portal-input !py-1.5 !px-2.5 !text-xs !w-56" />
+        <button id="btnSaveSupabaseCfg" type="button" class="btn-accent !py-1.5 !px-3 !text-xs">Salvar Conexão</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Global -->
+  <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- TELA 1: AUTENTICAÇÃO (LOGIN / CADASTRO / RECUPERAÇÃO)                  -->
+  <!-- ===================================================================== -->
+  <main id="authView" class="min-h-screen flex items-center justify-center p-4">
+    <div class="w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+      <!-- Painel Institucional Esquerdo -->
+      <section class="lg:col-span-5 portal-card p-8 flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute -top-20 -right-20 w-56 h-56 rounded-full bg-blue-900/20 blur-3xl pointer-events-none"></div>
+        <div class="absolute -bottom-20 -left-20 w-56 h-56 rounded-full bg-amber-700/15 blur-3xl pointer-events-none"></div>
+
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-medium mb-6">
+            <i data-lucide="scale" class="w-3.5 h-3.5"></i>
+            <span>Sistema Integrado de Justiça e Investigação</span>
+          </div>
+
+          <h1 id="authPortalTitle" class="font-serif-title text-2xl sm:text-3xl font-bold tracking-wide text-white leading-tight">
+            Portal Judicial
+          </h1>
+          <p id="authPortalSubtitle" class="text-sm text-gray-400 mt-2 leading-relaxed">
+            Plataforma unificada para tramitação processual, juntada de autos com controle de sigilo por polo, consulta legislativa e comunicação segura entre membros habilitados.
+          </p>
+
+          <div class="mt-8 space-y-4 text-xs text-gray-300">
+            <div class="flex items-start gap-3">
+              <div class="p-2 rounded-lg bg-blue-950/80 border border-blue-800/40 text-blue-300">
+                <i data-lucide="shield-check" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <p class="font-semibold text-white">Controle de Acesso em Camadas</p>
+                <p class="text-gray-400 mt-0.5">Perfis dedicados para Agentes, Cidadãos, Advogados, Promotores e Juízes com políticas RLS aplicadas diretamente no banco.</p>
+              </div>
+            </div>
+
+            <div class="flex items-start gap-3">
+              <div class="p-2 rounded-lg bg-amber-950/70 border border-amber-800/40 text-amber-300">
+                <i data-lucide="at-sign" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <p class="font-semibold text-white">Identificador @usuario Único</p>
+                <p class="text-gray-400 mt-0.5">Gerado e validado automaticamente no ato do registro para citações processuais, convites e mensagens privadas.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-6 mt-8 border-t border-white/10 flex items-center justify-between text-[11px] text-gray-400">
+          <span>Supabase Auth + RLS</span>
+          <button id="btnOpenCfgFromAuth" type="button" class="text-amber-400 hover:underline flex items-center gap-1">
+            <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+            Configurar API
+          </button>
+        </div>
+      </section>
+
+      <!-- Painel de Formulários Direito -->
+      <section class="lg:col-span-7 portal-card p-6 sm:p-8">
+        <!-- Abas Login / Cadastro / Recuperar -->
+        <div class="flex border-b border-white/10 mb-6 gap-2">
+          <button type="button" data-auth-tab="login" class="auth-tab-btn px-4 py-2.5 text-sm font-semibold border-b-2 border-amber-500 text-white">
+            Entrar
+          </button>
+          <button type="button" data-auth-tab="register" class="auth-tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-gray-400 hover:text-white">
+            Criar Conta
+          </button>
+          <button type="button" data-auth-tab="recover" class="auth-tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-gray-400 hover:text-white">
+            Recuperar Senha
+          </button>
+        </div>
+
+        <!-- FORMULÁRIO DE LOGIN -->
+        <form id="loginForm" class="space-y-4">
+          <div>
+            <label for="loginEmail" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+              E-mail Institucional ou Pessoal
+            </label>
+            <input id="loginEmail" type="email" required autocomplete="email" placeholder="nome@dominio.com" class="portal-input" />
+          </div>
+
+          <div>
+            <label for="loginPassword" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+              Senha
+            </label>
+            <input id="loginPassword" type="password" required autocomplete="current-password" placeholder="••••••••" class="portal-input" />
+          </div>
+
+          <div class="pt-2">
+            <button id="btnLoginSubmit" type="submit" class="btn-primary w-full flex items-center justify-center gap-2">
+              <i data-lucide="log-in" class="w-4 h-4"></i>
+              <span>Acessar o Portal Judicial</span>
+            </button>
+          </div>
+        </form>
+
+        <!-- FORMULÁRIO DE CADASTRO -->
+        <form id="registerForm" class="hidden space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="regFullName" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                Nome Completo *
+              </label>
+              <input id="regFullName" type="text" required minlength="3" placeholder="Ex.: Helena Vasconcelos" class="portal-input" />
+            </div>
+
+            <div>
+              <label for="regRole" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                Cargo / Atuação no Portal *
+              </label>
+              <select id="regRole" required class="portal-input">
+                <option value="Cidadão">Cidadão</option>
+                <option value="Agente">Agente</option>
+                <option value="Advogado">Advogado</option>
+                <option value="Promotor">Promotor</option>
+                <option value="Juiz">Juiz</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Prévia do @usuario gerado automaticamente -->
+          <div class="p-3 rounded-lg bg-slate-950/70 border border-white/10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <span class="text-[11px] uppercase tracking-wider text-gray-400 block">Identificador @usuario (gerado automaticamente)</span>
+              <span id="regUsernamePreview" class="font-mono-code text-sm text-amber-300 font-medium">@usuario</span>
+            </div>
+            <span id="regUsernameStatus" class="text-[11px] text-gray-400">O sistema garante unicidade no banco</span>
+          </div>
+
+          <div>
+            <label for="regEmail" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+              E-mail *
+            </label>
+            <input id="regEmail" type="email" required autocomplete="email" placeholder="seu.email@dominio.com" class="portal-input" />
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="regPassword" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                Senha (mín. 6 caracteres) *
+              </label>
+              <input id="regPassword" type="password" required minlength="6" autocomplete="new-password" placeholder="••••••••" class="portal-input" />
+            </div>
+            <div>
+              <label for="regPasswordConfirm" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                Confirmar Senha *
+              </label>
+              <input id="regPasswordConfirm" type="password" required minlength="6" autocomplete="new-password" placeholder="••••••••" class="portal-input" />
+            </div>
+          </div>
+
+          <p class="text-[11px] text-gray-400 leading-relaxed">
+            Nota: Funções de Liderança e Administração Suprema são atribuídas exclusivamente por autorização pré-configurada no servidor, não podendo ser selecionadas manualmente no registro.
+          </p>
+
+          <button id="btnRegisterSubmit" type="submit" class="btn-accent w-full flex items-center justify-center gap-2">
+            <i data-lucide="user-plus" class="w-4 h-4"></i>
+            <span>Concluir Cadastro e Gerar @usuario</span>
+          </button>
+        </form>
+
+        <!-- FORMULÁRIO DE RECUPERAÇÃO DE SENHA -->
+        <form id="recoverForm" class="hidden space-y-4">
+          <p class="text-xs text-gray-300 leading-relaxed">
+            Informe o e-mail cadastrado. Enviaremos um link seguro de redefinição de senha através do serviço de autenticação.
+          </p>
+          <div>
+            <label for="recoverEmail" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+              E-mail Cadastrado
+            </label>
+            <input id="recoverEmail" type="email" required placeholder="seu.email@dominio.com" class="portal-input" />
+          </div>
+          <button id="btnRecoverSubmit" type="submit" class="btn-primary w-full flex items-center justify-center gap-2">
+            <i data-lucide="mail-check" class="w-4 h-4"></i>
+            <span>Enviar Link de Recuperação</span>
+          </button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- TELA 2: APLICATIVO AUTENTICADO (SHELL + PERFIL EDITÁVEL + MÓDULOS)    -->
+  <!-- ===================================================================== -->
+  <div id="appShell" class="hidden min-h-screen flex flex-col lg:flex-row">
+
+    <!-- Sidebar Lateral -->
+    <aside class="w-full lg:w-72 border-b lg:border-b-0 lg:border-r border-white/10 bg-slate-950/80 backdrop-blur-xl flex flex-col justify-between shrink-0">
+      <div class="p-5">
+        <!-- Marca do Portal -->
+        <div class="flex items-center gap-3 pb-5 border-b border-white/10">
+          <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-900 to-amber-700 flex items-center justify-center text-white shadow-md">
+            <i data-lucide="scale" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h2 id="sidebarPortalTitle" class="font-serif-title text-base font-bold text-white truncate">Portal Judicial</h2>
+            <p id="sidebarPortalSubtitle" class="text-[11px] text-gray-400 truncate">Ambiente Processual</p>
+          </div>
+        </div>
+
+        <!-- Cartão Resumo do Usuário Logado -->
+        <div class="mt-4 p-3 rounded-xl bg-white/[0.03] border border-white/10 flex items-center gap-3">
+          <img id="sidebarAvatar" src="" alt="Avatar" class="w-11 h-11 rounded-full object-cover border border-amber-500/40 bg-slate-900 shrink-0" />
+          <div class="min-w-0 flex-1">
+            <p id="sidebarFullName" class="text-sm font-semibold text-white truncate">—</p>
+            <p id="sidebarUsername" class="font-mono-code text-xs text-amber-300 truncate">@—</p>
+            <div class="mt-1 flex flex-wrap gap-1" id="sidebarBadges"></div>
+          </div>
+        </div>
+
+        <!-- Navegação Principal -->
+        <nav class="mt-6 space-y-1" aria-label="Navegação do Portal">
+          <button type="button" data-section="profile" class="nav-item active">
+            <i data-lucide="user-cog" class="w-4 h-4"></i>
+            <span>Meu Perfil e Credenciais</span>
+          </button>
+          <button type="button" data-section="cases" class="nav-item">
+            <i data-lucide="folder-kanban" class="w-4 h-4"></i>
+            <span>Processos e Autos</span>
+            <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-gray-300">Etapa 3</span>
+          </button>
+          <button type="button" data-section="library" class="nav-item">
+            <i data-lucide="book-open-check" class="w-4 h-4"></i>
+            <span>Modelos, Leis e Jurisprudência</span>
+            <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-gray-300">Etapa 4</span>
+          </button>
+          <button type="button" data-section="social" class="nav-item">
+            <i data-lucide="messages-square" class="w-4 h-4"></i>
+            <span>Amigos e Mensagens</span>
+            <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-white/10 text-gray-300">Etapa 5</span>
+          </button>
+          <button id="navAdminItem" type="button" data-section="admin" class="nav-item hidden">
+            <i data-lucide="shield-alert" class="w-4 h-4 text-amber-400"></i>
+            <span>Administração e Design</span>
+            <span class="ml-auto text-[10px] px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300">Etapa 6</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Rodapé Sidebar -->
+      <div class="p-4 border-t border-white/10 flex items-center justify-between gap-2">
+        <span id="saveIndicator" class="text-xs text-gray-400 flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          Sincronizado
+        </span>
+        <button id="btnLogout" type="button" class="px-3 py-1.5 rounded-lg text-xs font-medium text-red-300 hover:bg-red-950/60 border border-red-800/40 flex items-center gap-1.5 transition">
+          <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+          Sair
+        </button>
+      </div>
+    </aside>
+
+    <!-- Conteúdo Principal -->
+    <div class="flex-1 flex flex-col min-w-0">
+      <!-- Barra Superior -->
+      <header class="h-16 border-b border-white/10 px-6 flex items-center justify-between bg-slate-950/50 backdrop-blur-md">
+        <div>
+          <h1 id="sectionHeaderTitle" class="text-lg font-semibold text-white">Meu Perfil e Credenciais</h1>
+          <p id="sectionHeaderDesc" class="text-xs text-gray-400">Gerencie suas informações profissionais, foto e identificação no sistema.</p>
+        </div>
+        <div class="flex items-center gap-3">
+          <span id="headerRolePill" class="role-badge bg-blue-950/80 text-blue-200">—</span>
+        </div>
+      </header>
+
+      <!-- Área Dinâmica das Seções -->
+      <div class="p-6 max-w-5xl w-full mx-auto space-y-6">
+
+        <!-- SEÇÃO: MEU PERFIL (ETAPA 2 COMPLETA) -->
+        <section id="sec-profile" class="space-y-6">
+          <div class="portal-card p-6 sm:p-8">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-6 pb-6 border-b border-white/10">
+              <div class="flex items-center gap-5">
+                <div class="relative group">
+                  <img id="profileAvatarPreview" src="" alt="Foto de Perfil" class="w-20 h-20 rounded-full object-cover border-2 border-amber-500/50 bg-slate-900" />
+                  <label for="avatarFileInput" class="absolute inset-0 rounded-full bg-black/60 opacity-0 group-hover:opacity-100 flex items-center justify-center cursor-pointer transition text-xs font-medium text-white">
+                    Alterar
+                  </label>
+                  <input id="avatarFileInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
+                </div>
+
+                <div>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <h2 id="profileDisplayName" class="text-xl font-bold text-white">—</h2>
+                    <span id="profileDisplayUsername" class="font-mono-code text-sm px-2.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">@—</span>
+                  </div>
+                  <p id="profileDisplayEmail" class="text-xs text-gray-400 mt-1">—</p>
+                  <div id="profilePrivilegesBadges" class="flex flex-wrap gap-2 mt-2"></div>
+                </div>
+              </div>
+
+              <div class="flex flex-col items-start sm:items-end gap-2">
+                <label for="avatarFileInput" class="btn-accent inline-flex items-center gap-2 text-xs">
+                  <i data-lucide="camera" class="w-3.5 h-3.5"></i>
+                  Enviar Nova Foto
+                </label>
+                <span class="text-[11px] text-gray-400">JPG, PNG ou WebP até 5 MB (armazenamento privado)</span>
+              </div>
+            </div>
+
+            <!-- Formulário de Edição de Perfil com Auto-Save -->
+            <form id="profileEditForm" class="mt-6 space-y-5">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="profFullName" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                    Nome Completo *
+                  </label>
+                  <input id="profFullName" type="text" required minlength="3" class="portal-input auto-save-field" />
+                </div>
+
+                <div>
+                  <label for="profUsername" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                    Identificador @usuario (Imutável)
+                  </label>
+                  <input id="profUsername" type="text" readonly class="portal-input font-mono-code text-amber-300" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label for="profRole" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                    Cargo / Atuação
+                  </label>
+                  <select id="profRole" class="portal-input auto-save-field">
+                    <option value="Cidadão">Cidadão</option>
+                    <option value="Agente">Agente</option>
+                    <option value="Advogado">Advogado</option>
+                    <option value="Promotor">Promotor</option>
+                    <option value="Juiz">Juiz</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label for="profRegistration" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                    Registro Funcional / OAB / Matrícula
+                  </label>
+                  <input id="profRegistration" type="text" placeholder="Ex.: OAB/RS 000.000 ou Matrícula" class="portal-input auto-save-field" />
+                </div>
+
+                <div>
+                  <label for="profPhone" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                    Telefone / Ramal
+                  </label>
+                  <input id="profPhone" type="text" placeholder="(00) 00000-0000" class="portal-input auto-save-field" />
+                </div>
+              </div>
+
+              <div>
+                <label for="profInstitution" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                  Órgão, Vara, Delegacia ou Escritório
+                </label>
+                <input id="profInstitution" type="text" placeholder="Ex.: 2ª Vara Criminal / Ministério Público / Escritório Associado" class="portal-input auto-save-field" />
+              </div>
+
+              <div>
+                <label for="profBio" class="block text-xs font-semibold uppercase tracking-wider text-gray-300 mb-1.5">
+                  Resumo Profissional e Atribuições
+                </label>
+                <textarea id="profBio" rows="4" placeholder="Descreva sua área de atuação, especialidade ou observações institucionais..." class="portal-input auto-save-field"></textarea>
+              </div>
+
+              <div class="pt-3 border-t border-white/10 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <span id="profileAutoSaveStatus" class="text-xs text-gray-400">
+                  As alterações são salvas automaticamente após parar de digitar ou ao clicar em Salvar.
+                </span>
+                <button id="btnSaveProfileNow" type="submit" class="btn-primary inline-flex items-center justify-center gap-2">
+                  <i data-lucide="save" class="w-4 h-4"></i>
+                  Salvar Alterações Agora
+                </button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <!-- PLACEHOLDERS ESTRUTURADOS PARA AS PRÓXIMAS ETAPAS -->
+        <section id="sec-cases" class="hidden portal-card p-8 text-center space-y-3">
+          <i data-lucide="folder-kanban" class="w-10 h-10 text-amber-400 mx-auto"></i>
+          <h3 class="text-lg font-semibold text-white">Módulo de Processos, Participantes, Movimentações e Autos</h3>
+          <p class="text-sm text-gray-400 max-w-xl mx-auto">
+            Pronto para integração na <strong>Etapa 3</strong> sobre as tabelas <code>judicial_cases</code>, <code>case_participants</code>, <code>case_movements</code> e <code>case_filings</code> com controle de sigilo por polo.
+          </p>
+        </section>
+
+        <section id="sec-library" class="hidden portal-card p-8 text-center space-y-3">
+          <i data-lucide="book-open-check" class="w-10 h-10 text-blue-400 mx-auto"></i>
+          <h3 class="text-lg font-semibold text-white">Consulta Processual, Modelos Jurídicos, Legislação e Jurisprudência</h3>
+          <p class="text-sm text-gray-400 max-w-xl mx-auto">
+            Pronto para integração na <strong>Etapa 4</strong> com acervo editável, distinção entre registros internos e fontes oficiais e busca dinâmica.
+          </p>
+        </section>
+
+        <section id="sec-social" class="hidden portal-card p-8 text-center space-y-3">
+          <i data-lucide="messages-square" class="w-10 h-10 text-emerald-400 mx-auto"></i>
+          <h3 class="text-lg font-semibold text-white">Rede de Amigos, Mensageiro Multimídia e Notificações Realtime</h3>
+          <p class="text-sm text-gray-400 max-w-xl mx-auto">
+            Pronto para integração na <strong>Etapa 5</strong> com envio de texto, imagens, PDFs e gravação de áudio via <code>MediaRecorder</code>.
+          </p>
+        </section>
+
+        <section id="sec-admin" class="hidden portal-card p-8 text-center space-y-3">
+          <i data-lucide="shield-alert" class="w-10 h-10 text-amber-400 mx-auto"></i>
+          <h3 class="text-lg font-semibold text-white">Administração Suprema, Líderes, Histórico Imutável e Editor de Design</h3>
+          <p class="text-sm text-gray-400 max-w-xl mx-auto">
+            Pronto para integração na <strong>Etapa 6</strong> para gestão de cargos, auditoria imutável e personalização visual em tempo real.
+          </p>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // CONFIGURAÇÃO SUPABASE (APENAS CHAVE PÚBLICA ANON / PUBLISHABLE)
+    // =========================================================================
+    const DEFAULT_SUPABASE_URL = "";
+    const DEFAULT_SUPABASE_ANON_KEY = "";
+
+    let supabaseClient = null;
+    let currentUser = null;
+    let currentProfile = null;
+    let autoSaveTimer = null;
+
+    function getStoredSupabaseConfig() {
+      const url = localStorage.getItem("pj_supabase_url") || DEFAULT_SUPABASE_URL;
+      const key = localStorage.getItem("pj_supabase_anon_key") || DEFAULT_SUPABASE_ANON_KEY;
+      return { url: url.trim(), key: key.trim() };
+    }
+
+    function initSupabase() {
+      const { url, key } = getStoredSupabaseConfig();
+      const banner = document.getElementById("configBanner");
+      document.getElementById("cfgSupabaseUrl").value = url;
+      document.getElementById("cfgSupabaseAnon").value = key;
+
+      if (!url || !key) {
+        banner.classList.remove("hidden");
+        return null;
+      }
+
+      banner.classList.add("hidden");
+      supabaseClient = window.supabase.createClient(url, key, {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
+      });
+      return supabaseClient;
+    }
+
+    // =========================================================================
+    // UTILITÁRIOS DE UI E NORMALIZAÇÃO
+    // =========================================================================
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const el = document.createElement("div");
+      const colors = {
+        info: "bg-slate-900/95 border-blue-500/40 text-blue-100",
+        success: "bg-emerald-950/95 border-emerald-500/40 text-emerald-100",
+        error: "bg-red-950/95 border-red-500/40 text-red-100",
+        warning: "bg-amber-950/95 border-amber-500/40 text-amber-100"
+      };
+      el.className = `pointer-events-auto px-4 py-3 rounded-lg border text-xs shadow-xl backdrop-blur-md transition-all ${colors[type] || colors.info}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = "0";
+        setTimeout(() => el.remove(), 250);
+      }, 4200);
+    }
+
+    function previewUsernameFromName(fullName) {
+      const base = (fullName || "")
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "")
+        .replace(/[^a-z0-9_]+/g, "_")
+        .replace(/^_+|_+$/g, "");
+      if (base.length < 3) return "@membro_portal";
+      return "@" + base.slice(0, 22);
+    }
+
+    function fallbackAvatarDataUri(name) {
+      const initials = (name || "PJ")
+        .split(" ")
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(p => p[0].toUpperCase())
+        .join("");
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128">
+        <rect width="100%" height="100%" fill="#1e3a8a"/>
+        <text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#f3f4f6" font-family="Inter, sans-serif" font-size="44" font-weight="700">${initials || "PJ"}</text>
+      </svg>`;
+      return "data:image/svg+xml;utf8," + encodeURIComponent(svg);
+    }
+
+    async function resolveAvatarUrl(profile) {
+      if (!profile || !profile.avatar_path || !supabaseClient) {
+        return fallbackAvatarDataUri(profile?.full_name);
+      }
+      const { data, error } = await supabaseClient.storage
+        .from("avatars")
+        .createSignedUrl(profile.avatar_path, 3600);
+      if (error || !data?.signedUrl) {
+        return fallbackAvatarDataUri(profile.full_name);
+      }
+      return data.signedUrl;
+    }
+
+    function applyPortalAppearance(appearance) {
+      if (!appearance) return;
+      const root = document.documentElement;
+      if (appearance.primary_color) root.style.setProperty("--portal-primary", appearance.primary_color);
+      if (appearance.accent_color) root.style.setProperty("--portal-accent", appearance.accent_color);
+      if (appearance.bg_color) root.style.setProperty("--portal-bg", appearance.bg_color);
+      if (appearance.surface_color) root.style.setProperty("--portal-surface", appearance.surface_color);
+      if (appearance.text_color) root.style.setProperty("--portal-text", appearance.text_color);
+      if (appearance.font_family) root.style.setProperty("--portal-font", appearance.font_family);
+      if (appearance.border_radius) root.style.setProperty("--portal-radius", appearance.border_radius);
+
+      if (appearance.portal_title) {
+        document.title = appearance.portal_title;
+        document.getElementById("authPortalTitle").textContent = appearance.portal_title;
+        document.getElementById("sidebarPortalTitle").textContent = appearance.portal_title;
+      }
+      if (appearance.portal_subtitle) {
+        document.getElementById("authPortalSubtitle").textContent = appearance.portal_subtitle;
+        document.getElementById("sidebarPortalSubtitle").textContent = appearance.portal_subtitle;
+      }
+    }
+
+    // =========================================================================
+    // AUTENTICAÇÃO E SESSÃO
+    // =========================================================================
+    function switchAuthTab(tabName) {
+      document.querySelectorAll(".auth-tab-btn").forEach(btn => {
+        const active = btn.dataset.authTab === tabName;
+        btn.classList.toggle("border-amber-500", active);
+        btn.classList.toggle("text-white", active);
+        btn.classList.toggle("border-transparent", !active);
+        btn.classList.toggle("text-gray-400", !active);
+      });
+      document.getElementById("loginForm").classList.toggle("hidden", tabName !== "login");
+      document.getElementById("registerForm").classList.toggle("hidden", tabName !== "register");
+      document.getElementById("recoverForm").classList.toggle("hidden", tabName !== "recover");
+    }
+
+    async function handleLogin(e) {
+      e.preventDefault();
+      if (!supabaseClient) {
+        showToast("Configure a URL e a chave pública do Supabase antes de entrar.", "warning");
+        return;
+      }
+      const btn = document.getElementById("btnLoginSubmit");
+      btn.disabled = true;
+
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPassword").value;
+
+      const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
+      btn.disabled = false;
+
+      if (error) {
+        showToast("Falha ao entrar: " + error.message, "error");
+        return;
+      }
+      showToast("Autenticação realizada com sucesso.", "success");
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      if (!supabaseClient) {
+        showToast("Configure a URL e a chave pública do Supabase antes de cadastrar.", "warning");
+        return;
+      }
+
+      const fullName = document.getElementById("regFullName").value.trim();
+      const role = document.getElementById("regRole").value;
+      const email = document.getElementById("regEmail").value.trim();
+      const password = document.getElementById("regPassword").value;
+      const confirm = document.getElementById("regPasswordConfirm").value;
+
+      if (password !== confirm) {
+        showToast("As senhas informadas não coincidem.", "error");
+        return;
+      }
+
+      const allowedRoles = ["Agente", "Cidadão", "Advogado", "Promotor", "Juiz"];
+      if (!allowedRoles.includes(role)) {
+        showToast("Cargo selecionado inválido.", "error");
+        return;
+      }
+
+      const btn = document.getElementById("btnRegisterSubmit");
+      btn.disabled = true;
+
+      const { data, error } = await supabaseClient.auth.signUp({
+        email,
+        password,
+        options: {
+          data: {
+            full_name: fullName,
+            role: role
+          }
+        }
+      });
+
+      btn.disabled = false;
+
+      if (error) {
+        showToast("Erro no cadastro: " + error.message, "error");
+        return;
+      }
+
+      if (data?.session) {
+        showToast("Conta criada e perfil inicializado!", "success");
+      } else {
+        showToast("Cadastro realizado! Verifique seu e-mail para confirmar a conta antes de entrar.", "info");
+        switchAuthTab("login");
+      }
+    }
+
+    async function handleRecover(e) {
+      e.preventDefault();
+      if (!supabaseClient) {
+        showToast("Configure a conexão Supabase primeiro.", "warning");
+        return;
+      }
+      const email = document.getElementById("recoverEmail").value.trim();
+      const btn = document.getElementById("btnRecoverSubmit");
+      btn.disabled = true;
+
+      const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + window.location.pathname
+      });
+      btn.disabled = false;
+
+      if (error) {
+        showToast("Erro ao solicitar recuperação: " + error.message, "error");
+        return;
+      }
+      showToast("Se o e-mail estiver cadastrado, enviaremos instruções de redefinição.", "success");
+    }
+
+    // =========================================================================
+    // CARREGAMENTO E EDIÇÃO DO PERFIL (AUTO-SAVE + UPLOAD DE AVATAR)
+    // =========================================================================
+    async function loadAuthenticatedWorkspace(user) {
+      currentUser = user;
+      const { data: profile, error } = await supabaseClient
+        .from("profiles")
+        .select("*")
+        .eq("id", user.id)
+        .single();
+
+      if (error || !profile) {
+        showToast("Não foi possível carregar o perfil do usuário.", "error");
+        return;
+      }
+
+      if (profile.is_banned) {
+        await supabaseClient.auth.signOut();
+        showToast("Acesso suspenso: " + (profile.ban_reason || "Conta bloqueada pela administração."), "error");
+        return;
+      }
+
+      currentProfile = profile;
+
+      // Carrega aparência dinâmica do portal
+      const { data: appearance } = await supabaseClient
+        .from("portal_appearance")
+        .select("*")
+        .eq("id", 1)
+        .maybeSingle();
+      if (appearance) applyPortalAppearance(appearance);
+
+      await renderProfileUI();
+
+      document.getElementById("authView").classList.add("hidden");
+      document.getElementById("appShell").classList.remove("hidden");
+      lucide.createIcons();
+    }
+
+    async function renderProfileUI() {
+      if (!currentProfile) return;
+
+      const avatarUrl = await resolveAvatarUrl(currentProfile);
+      document.getElementById("sidebarAvatar").src = avatarUrl;
+      document.getElementById("profileAvatarPreview").src = avatarUrl;
+
+      document.getElementById("sidebarFullName").textContent = currentProfile.full_name;
+      document.getElementById("sidebarUsername").textContent = "@" + currentProfile.username;
+      document.getElementById("headerRolePill").textContent = currentProfile.role;
+
+      document.getElementById("profileDisplayName").textContent = currentProfile.full_name;
+      document.getElementById("profileDisplayUsername").textContent = "@" + currentProfile.username;
+      document.getElementById("profileDisplayEmail").textContent = currentProfile.email;
+
+      // Campos editáveis
+      document.getElementById("profFullName").value = currentProfile.full_name || "";
+      document.getElementById("profUsername").value = "@" + (currentProfile.username || "");
+      document.getElementById("profRole").value = currentProfile.role || "Cidadão";
+      document.getElementById("profRegistration").value = currentProfile.oab_or_registration || "";
+      document.getElementById("profPhone").value = currentProfile.phone || "";
+      document.getElementById("profInstitution").value = currentProfile.institution || "";
+      document.getElementById("profBio").value = currentProfile.bio || "";
+
+      // Badges de privilégios
+      const badgesHtml = [];
+      badgesHtml.push(`<span class="role-badge bg-blue-950/90 text-blue-200">${currentProfile.role}</span>`);
+      if (currentProfile.is_supreme_admin) {
+        badgesHtml.push(`<span class="role-badge bg-amber-500/20 text-amber-300 border-amber-500/40">Admin Supremo</span>`);
+      } else if (currentProfile.is_leader) {
+        badgesHtml.push(`<span class="role-badge bg-purple-500/20 text-purple-200 border-purple-500/40">Líder</span>`);
+      }
+
+      document.getElementById("profilePrivilegesBadges").innerHTML = badgesHtml.join("");
+      document.getElementById("sidebarBadges").innerHTML = badgesHtml.join("");
+
+      // Exibe aba administrativa se for Admin Supremo ou Líder
+      const navAdmin = document.getElementById("navAdminItem");
+      if (currentProfile.is_supreme_admin || currentProfile.is_leader) {
+        navAdmin.classList.remove("hidden");
+      } else {
+        navAdmin.classList.add("hidden");
+      }
+    }
+
+    function setSyncState(stateText, colorClass = "bg-emerald-400") {
+      const el = document.getElementById("saveIndicator");
+      el.innerHTML = `<span class="w-2 h-2 rounded-full ${colorClass}"></span> ${stateText}`;
+    }
+
+    async function persistProfileUpdates(silent = false) {
+      if (!supabaseClient || !currentProfile) return;
+
+      const fullName = document.getElementById("profFullName").value.trim();
+      const role = document.getElementById("profRole").value;
+      const oabOrReg = document.getElementById("profRegistration").value.trim();
+      const phone = document.getElementById("profPhone").value.trim();
+      const institution = document.getElementById("profInstitution").value.trim();
+      const bio = document.getElementById("profBio").value.trim();
+
+      if (fullName.length < 3) {
+        if (!silent) showToast("O nome completo deve ter ao menos 3 caracteres.", "warning");
+        return;
+      }
+
+      setSyncState("Salvando...", "bg-amber-400");
+
+      const { data, error } = await supabaseClient
+        .from("profiles")
+        .update({
+          full_name: fullName,
+          role: role,
+          oab_or_registration: oabOrReg,
+          phone: phone,
+          institution: institution,
+          bio: bio
+        })
+        .eq("id", currentProfile.id)
+        .select("*")
+        .single();
+
+      if (error) {
+        setSyncState("Erro ao salvar", "bg-red-500");
+        showToast("Falha ao atualizar perfil: " + error.message, "error");
+        return;
+      }
+
+      currentProfile = data;
+      await renderProfileUI();
+      setSyncState("Sincronizado", "bg-emerald-400");
+      document.getElementById("profileAutoSaveStatus").textContent =
+        "Última atualização salva às " + new Date().toLocaleTimeString("pt-BR");
+
+      if (!silent) {
+        showToast("Perfil atualizado com sucesso.", "success");
+      }
+    }
+
+    async function handleAvatarUpload(file) {
+      if (!file || !supabaseClient || !currentProfile) return;
+
+      const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+      if (!allowedTypes.includes(file.type)) {
+        showToast("Formato inválido. Utilize JPG, PNG ou WebP.", "error");
+        return;
+      }
+      if (file.size > 5 * 1024 * 1024) {
+        showToast("A imagem excede o limite de 5 MB.", "error");
+        return;
+      }
+
+      setSyncState("Enviando foto...", "bg-amber-400");
+      const ext = file.name.split(".").pop().toLowerCase() || "jpg";
+      const filePath = `${currentProfile.id}/avatar_${Date.now()}.${ext}`;
+
+      const { error: uploadError } = await supabaseClient.storage
+        .from("avatars")
+        .upload(filePath, file, { upsert: true, contentType: file.type });
+
+      if (uploadError) {
+        setSyncState("Erro no envio", "bg-red-500");
+        showToast("Erro ao enviar imagem: " + uploadError.message, "error");
+        return;
+      }
+
+      const { data: updated, error: updateError } = await supabaseClient
+        .from("profiles")
+        .update({ avatar_path: filePath })
+        .eq("id", currentProfile.id)
+        .select("*")
+        .single();
+
+      if (updateError) {
+        setSyncState("Erro ao vincular foto", "bg-red-500");
+        showToast("Foto enviada, mas houve erro ao atualizar perfil: " + updateError.message, "error");
+        return;
+      }
+
+      currentProfile = updated;
+      await renderProfileUI();
+      setSyncState("Sincronizado", "bg-emerald-400");
+      showToast("Foto de perfil atualizada com sucesso.", "success");
+    }
+
+    // =========================================================================
+    // NAVEGAÇÃO ENTRE MÓDULOS
+    // =========================================================================
+    const SECTION_META = {
+      profile: {
+        title: "Meu Perfil e Credenciais",
+        desc: "Gerencie suas informações profissionais, foto e identificação no sistema."
+      },
+      cases: {
+        title: "Processos e Autos",
+        desc: "Tramitação processual, participantes, movimentações e juntada de peças."
+      },
+      library: {
+        title: "Modelos, Legislação e Jurisprudência",
+        desc: "Consulta processual, peças-padrão, diplomas legais e precedentes."
+      },
+      social: {
+        title: "Amigos e Mensagens",
+        desc: "Rede de contatos habilitados, chat multimídia e notificações em tempo real."
+      },
+      admin: {
+        title: "Administração Suprema e Design",
+        desc: "Controle de cargos, lideranças, histórico imutável de moderação e tema do portal."
+      }
+    };
+
+    function navigateToSection(sectionKey) {
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.section === sectionKey);
+      });
+
+      ["profile", "cases", "library", "social", "admin"].forEach(key => {
+        const sec = document.getElementById(`sec-${key}`);
+        if (sec) sec.classList.toggle("hidden", key !== sectionKey);
+      });
+
+      const meta = SECTION_META[sectionKey] || SECTION_META.profile;
+      document.getElementById("sectionHeaderTitle").textContent = meta.title;
+      document.getElementById("sectionHeaderDesc").textContent = meta.desc;
+    }
+
+    // =========================================================================
+    // INICIALIZAÇÃO DE EVENTOS
+    // =========================================================================
+    document.addEventListener("DOMContentLoaded", async () => {
+      lucide.createIcons();
+
+      // Eventos de configuração Supabase
+      document.getElementById("btnOpenCfgFromAuth").addEventListener("click", () => {
+        document.getElementById("configBanner").classList.toggle("hidden");
+      });
+
+      document.getElementById("btnSaveSupabaseCfg").addEventListener("click", () => {
+        const url = document.getElementById("cfgSupabaseUrl").value.trim();
+        const key = document.getElementById("cfgSupabaseAnon").value.trim();
+        if (!url || !key) {
+          showToast("Preencha a URL e a chave pública do Supabase.", "warning");
+          return;
+        }
+        localStorage.setItem("pj_supabase_url", url);
+        localStorage.setItem("pj_supabase_anon_key", key);
+        initSupabase();
+        showToast("Credenciais do Supabase salvas no navegador.", "success");
+        bootstrapAuthListener();
+      });
+
+      // Abas de Auth
+      document.querySelectorAll(".auth-tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchAuthTab(btn.dataset.authTab));
+      });
+
+      // Prévia em tempo real do @usuario no cadastro
+      document.getElementById("regFullName").addEventListener("input", (e) => {
+        document.getElementById("regUsernamePreview").textContent = previewUsernameFromName(e.target.value);
+      });
+
+      // Submits de Auth
+      document.getElementById("loginForm").addEventListener("submit", handleLogin);
+      document.getElementById("registerForm").addEventListener("submit", handleRegister);
+      document.getElementById("recoverForm").addEventListener("submit", handleRecover);
+
+      // Navegação Lateral
+      document.querySelectorAll(".nav-item").forEach(btn => {
+        btn.addEventListener("click", () => navigateToSection(btn.dataset.section));
+      });
+
+      // Logout
+      document.getElementById("btnLogout").addEventListener("click", async () => {
+        if (supabaseClient) await supabaseClient.auth.signOut();
+        currentUser = null;
+        currentProfile = null;
+        document.getElementById("appShell").classList.add("hidden");
+        document.getElementById("authView").classList.remove("hidden");
+        showToast("Sessão encerrada.", "info");
+      });
+
+      // Edição de Perfil + Auto-save com debounce
+      document.getElementById("profileEditForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        clearTimeout(autoSaveTimer);
+        await persistProfileUpdates(false);
+      });
+
+      document.querySelectorAll(".auto-save-field").forEach(field => {
+        field.addEventListener("input", () => {
+          setSyncState("Alterações pendentes...", "bg-amber-400");
+          clearTimeout(autoSaveTimer);
+          autoSaveTimer = setTimeout(() => persistProfileUpdates(true), 1200);
+        });
+      });
+
+      // Upload de Foto de Perfil
+      document.getElementById("avatarFileInput").addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        if (file) await handleAvatarUpload(file);
+        e.target.value = "";
+      });
+
+      initSupabase();
+      await bootstrapAuthListener();
+    });
+
+    async function bootstrapAuthListener() {
+      if (!supabaseClient) return;
+
+      const { data: { session } } = await supabaseClient.auth.getSession();
+      if (session?.user) {
+        await loadAuthenticatedWorkspace(session.user);
+      }
+
+      supabaseClient.auth.onAuthStateChange(async (event, session) => {
+        if (event === "SIGNED_IN" && session?.user) {
+          await loadAuthenticatedWorkspace(session.user);
+        } else if (event === "SIGNED_OUT") {
+          document.getElementById("appShell").classList.add("hidden");
+          document.getElementById("authView").classList.remove("hidden");
+        }
+      });
+    }
+  </script>
+</body>
+</html>
