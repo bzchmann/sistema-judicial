@@ -183,6 +183,62 @@
       font-weight: 600;
       border: 1px solid rgba(255, 255, 255, 0.12);
     }
+
+    /* Mobile Preview Shell & Responsividade */
+    body.mobile-preview-mode {
+      background-color: #04070d;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    body.mobile-preview-mode #appShell {
+      width: 412px;
+      max-width: 100vw;
+      min-height: 100vh;
+      margin: 0 auto;
+      border-left: 2px solid rgba(180, 83, 9, 0.45);
+      border-right: 2px solid rgba(180, 83, 9, 0.45);
+      box-shadow: 0 0 48px rgba(0, 0, 0, 0.85);
+      flex-direction: column !important;
+      background-color: var(--portal-bg);
+    }
+    body.mobile-preview-mode #appShell aside {
+      width: 100% !important;
+      border-right: none !important;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1) !important;
+    }
+    body.mobile-preview-mode #appShell .lg\:grid-cols-12,
+    body.mobile-preview-mode #appShell .md\:grid-cols-2,
+    body.mobile-preview-mode #appShell .md\:grid-cols-3,
+    body.mobile-preview-mode #appShell .sm\:grid-cols-2,
+    body.mobile-preview-mode #appShell .sm\:grid-cols-3,
+    body.mobile-preview-mode #appShell .sm\:grid-cols-5 {
+      grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+    }
+    body.mobile-preview-mode #appShell .lg\:col-span-4,
+    body.mobile-preview-mode #appShell .lg\:col-span-5,
+    body.mobile-preview-mode #appShell .lg\:col-span-7,
+    body.mobile-preview-mode #appShell .lg\:col-span-8,
+    body.mobile-preview-mode #appShell .sm\:col-span-2 {
+      grid-column: span 1 / span 1 !important;
+    }
+    body.mobile-preview-mode #globalNotifDrawer,
+    body.mobile-preview-mode #toastContainer {
+      left: 50% !important;
+      right: auto !important;
+      transform: translateX(-50%) !important;
+      width: 380px !important;
+      max-width: calc(100vw - 24px) !important;
+    }
+    @media (max-width: 640px) {
+      #globalNotifDrawer,
+      #toastContainer {
+        left: 50% !important;
+        right: auto !important;
+        transform: translateX(-50%) !important;
+        width: calc(100vw - 24px) !important;
+      }
+    }
   </style>
 </head>
 <body class="antialiased selection:bg-amber-600/30 selection:text-amber-100">
@@ -224,6 +280,9 @@
             <span>Sistema Integrado de Justiça e Investigação</span>
           </div>
 
+          <div id="authLogoWrap" class="hidden mb-4">
+            <img id="authPortalLogoImg" src="" alt="Logo do Portal" class="h-14 w-auto max-w-[180px] object-contain rounded-lg border border-white/15 bg-slate-950/60 p-1.5" />
+          </div>
           <h1 id="authPortalTitle" class="font-serif-title text-2xl sm:text-3xl font-bold tracking-wide text-white leading-tight">
             Portal Judicial
           </h1>
@@ -397,7 +456,7 @@
       <div class="p-5">
         <!-- Marca do Portal -->
         <div class="flex items-center gap-3 pb-5 border-b border-white/10">
-          <div class="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-900 to-amber-700 flex items-center justify-center text-white shadow-md">
+          <div id="sidebarLogoContainer" class="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-900 to-amber-700 flex items-center justify-center text-white shadow-md overflow-hidden shrink-0">
             <i data-lucide="scale" class="w-5 h-5"></i>
           </div>
           <div class="min-w-0">
@@ -461,15 +520,51 @@
     <!-- Conteúdo Principal -->
     <div class="flex-1 flex flex-col min-w-0">
       <!-- Barra Superior -->
-      <header class="h-16 border-b border-white/10 px-6 flex items-center justify-between bg-slate-950/50 backdrop-blur-md">
-        <div>
-          <h1 id="sectionHeaderTitle" class="text-lg font-semibold text-white">Meu Perfil e Credenciais</h1>
-          <p id="sectionHeaderDesc" class="text-xs text-gray-400">Gerencie suas informações profissionais, foto e identificação no sistema.</p>
+      <header class="min-h-16 border-b border-white/10 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3 bg-slate-950/50 backdrop-blur-md sticky top-0 z-30">
+        <div class="min-w-0">
+          <h1 id="sectionHeaderTitle" class="text-base sm:text-lg font-semibold text-white truncate">Meu Perfil e Credenciais</h1>
+          <p id="sectionHeaderDesc" class="text-xs text-gray-400 truncate">Gerencie suas informações profissionais, foto e identificação no sistema.</p>
         </div>
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2 sm:gap-2.5">
+          <!-- Botão Mobile Preview -->
+          <button id="btnToggleMobilePreview" type="button" title="Alternar visualização Mobile Preview" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/15 text-gray-200 flex items-center gap-1.5 transition">
+            <i data-lucide="smartphone" class="w-3.5 h-3.5 text-amber-400"></i>
+            <span id="mobilePreviewLabel" class="hidden sm:inline">Mobile</span>
+          </button>
+
+          <!-- Botão Global de Notificações (fora da aba de amigos/chat) -->
+          <button id="btnGlobalNotifBell" type="button" title="Central Global de Notificações" class="relative p-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-gray-200 transition">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="globalNotifBadge" class="hidden absolute -top-1.5 -right-1.5 px-1.5 py-0.2 rounded-full bg-amber-500 text-slate-950 font-mono-code text-[10px] font-bold">0</span>
+          </button>
+
+          <!-- Atalho Centralizado de Configurações -->
+          <button id="btnQuickSettings" type="button" title="Configurações e Preferências" class="p-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/15 text-gray-200 transition">
+            <i data-lucide="sliders-horizontal" class="w-4 h-4"></i>
+          </button>
+
           <span id="headerRolePill" class="role-badge bg-blue-950/80 text-blue-200">—</span>
         </div>
       </header>
+
+      <!-- Drawer Global de Notificações (Processos, Movimentações, Peças, Mensagens e Amizades) -->
+      <div id="globalNotifDrawer" class="hidden fixed right-4 top-20 z-40 w-[92vw] max-w-md portal-card p-4 border-amber-500/40 shadow-2xl space-y-3">
+        <div class="flex items-center justify-between pb-2.5 border-b border-white/10">
+          <div class="flex items-center gap-2">
+            <i data-lucide="bell-ring" class="w-4 h-4 text-amber-400"></i>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-white">Notificações Gerais do Portal</h3>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="btnGlobalMarkAllRead" type="button" class="text-[11px] text-amber-300 hover:underline">Marcar lidas</button>
+            <button id="btnCloseGlobalNotifDrawer" type="button" class="text-gray-400 hover:text-white p-0.5">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+        <div id="globalNotifDrawerList" class="space-y-2 max-h-80 overflow-y-auto pr-1">
+          <p class="text-xs text-gray-400 text-center py-6">Nenhuma notificação no momento.</p>
+        </div>
+      </div>
 
       <!-- Área Dinâmica das Seções -->
       <div class="p-6 max-w-5xl w-full mx-auto space-y-6">
@@ -571,6 +666,41 @@
                 </button>
               </div>
             </form>
+          </div>
+
+          <!-- Central de Configurações de Dispositivo, Mobile Preview e Conexão -->
+          <div id="centralSettingsCard" class="portal-card p-6 space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-white/10">
+              <div>
+                <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                  <i data-lucide="sliders-horizontal" class="w-4 h-4 text-amber-400"></i>
+                  Configurações do Portal e Visualização Mobile
+                </h3>
+                <p class="text-xs text-gray-400 mt-0.5">Ajustes centralizados para uso em celular, simulação mobile e acesso rápido.</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+              <div class="p-4 rounded-xl bg-slate-950/60 border border-white/10 flex items-center justify-between gap-3">
+                <div>
+                  <p class="font-semibold text-white">Modo Mobile Preview</p>
+                  <p class="text-gray-400 mt-0.5">Centraliza e adapta todo o layout para largura de smartphone (412px).</p>
+                </div>
+                <button id="btnCardToggleMobile" type="button" class="btn-accent !py-1.5 !px-3 !text-xs shrink-0">
+                  Alternar
+                </button>
+              </div>
+
+              <div class="p-4 rounded-xl bg-slate-950/60 border border-white/10 flex items-center justify-between gap-3">
+                <div>
+                  <p class="font-semibold text-white">Central de Notificações</p>
+                  <p class="text-gray-400 mt-0.5">Consulte avisos de processos, movimentações, peças, mensagens e amizades.</p>
+                </div>
+                <button id="btnCardOpenNotifs" type="button" class="btn-primary !py-1.5 !px-3 !text-xs shrink-0">
+                  Abrir Avisos
+                </button>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -1171,11 +1301,7 @@
                 Amigos e Solicitações
                 <span id="pendingRequestsCounter" class="text-[10px] font-mono-code px-1.5 py-0.2 rounded-full bg-white/10 text-gray-200">0</span>
               </button>
-              <button type="button" data-soc-tab="notifications" class="subtab-btn flex items-center gap-1.5">
-                <i data-lucide="bell" class="w-3.5 h-3.5"></i>
-                Notificações Realtime
-                <span id="unreadNotifCounter" class="text-[10px] font-mono-code px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-300">0</span>
-              </button>
+
             </div>
             <button id="btnRefreshSocial" type="button" class="mb-2 px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 hover:bg-white/10 border border-white/10 text-gray-200 flex items-center gap-1.5">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
@@ -1412,6 +1538,35 @@
                   </div>
                 </div>
 
+                <!-- Logo Oficial do Portal -->
+                <div class="p-4 rounded-xl bg-slate-950/60 border border-white/10 space-y-3">
+                  <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                      <div id="desLogoPreviewBox" class="w-12 h-12 rounded-lg bg-slate-900 border border-white/15 flex items-center justify-center overflow-hidden shrink-0">
+                        <i data-lucide="scale" class="w-5 h-5 text-amber-400"></i>
+                      </div>
+                      <div>
+                        <p class="text-xs font-bold uppercase tracking-wider text-gray-200">Logotipo Oficial do Portal</p>
+                        <p class="text-[11px] text-gray-400">Exibido no cabeçalho lateral e na tela inicial de autenticação.</p>
+                      </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                      <label for="desLogoFileInput" class="btn-primary !py-1.5 !px-3 !text-xs cursor-pointer inline-flex items-center gap-1.5">
+                        <i data-lucide="image-plus" class="w-3.5 h-3.5"></i>
+                        Enviar Logo (PNG/JPG/WebP/SVG)
+                      </label>
+                      <input id="desLogoFileInput" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" />
+                      <button id="btnRemovePortalLogo" type="button" class="px-2.5 py-1.5 rounded-lg text-xs text-red-300 hover:bg-red-950/60 border border-red-800/30">
+                        Remover Logo
+                      </button>
+                    </div>
+                  </div>
+                  <div>
+                    <label for="desLogoUrl" class="block text-[11px] text-gray-400 mb-1">Ou informe a URL direta do logotipo (opcional)</label>
+                    <input id="desLogoUrl" type="url" placeholder="https://..." class="portal-input !py-1.5 !text-xs font-mono-code" />
+                  </div>
+                </div>
+
                 <div class="grid grid-cols-2 sm:grid-cols-5 gap-4">
                   <div>
                     <label for="desPrimaryColor" class="block text-[11px] font-semibold uppercase text-gray-300 mb-1">Cor Principal</label>
@@ -1615,6 +1770,29 @@
       if (appearance.portal_subtitle) {
         document.getElementById("authPortalSubtitle").textContent = appearance.portal_subtitle;
         document.getElementById("sidebarPortalSubtitle").textContent = appearance.portal_subtitle;
+      }
+
+      const logoUrl = (appearance.logo_url || "").trim();
+      const authLogoWrap = document.getElementById("authLogoWrap");
+      const authLogoImg = document.getElementById("authPortalLogoImg");
+      const sidebarLogo = document.getElementById("sidebarLogoContainer");
+      const desPreview = document.getElementById("desLogoPreviewBox");
+
+      if (logoUrl) {
+        if (authLogoWrap && authLogoImg) {
+          authLogoImg.src = logoUrl;
+          authLogoWrap.classList.remove("hidden");
+        }
+        if (sidebarLogo) {
+          sidebarLogo.innerHTML = `<img src="${escapeHtml(logoUrl)}" alt="Logo" class="w-full h-full object-contain bg-slate-950 p-0.5" />`;
+        }
+        if (desPreview) {
+          desPreview.innerHTML = `<img src="${escapeHtml(logoUrl)}" alt="Preview Logo" class="w-full h-full object-contain p-1" />`;
+        }
+      } else {
+        if (authLogoWrap) authLogoWrap.classList.add("hidden");
+        if (sidebarLogo) sidebarLogo.innerHTML = `<i data-lucide="scale" class="w-5 h-5"></i>`;
+        if (desPreview) desPreview.innerHTML = `<i data-lucide="scale" class="w-5 h-5 text-amber-400"></i>`;
       }
     }
 
@@ -2488,7 +2666,13 @@
       }
 
       document.getElementById("addFilingForm").reset();
-      showToast("Peça protocolada e movimentação registrada!", "success");
+      await notifyCaseParticipants(
+        selectedCaseId,
+        "Autos Processuais",
+        `Nova peça protocolada: ${title}`,
+        `@${currentProfile.username} juntou "${title}" (${filingType}) aos autos.`
+      );
+      showToast("Peça protocolada e participantes notificados!", "success");
       await openCaseDetail(selectedCaseId);
     }
 
@@ -3483,45 +3667,62 @@
 
     function renderNotificationsList() {
       const unread = notificationsCache.filter(n => !n.is_read).length;
-      document.getElementById("unreadNotifCounter").textContent = unread;
+      const globalBadge = document.getElementById("globalNotifBadge");
       const sideBadge = document.getElementById("navUnreadBadge");
-      if (unread > 0) {
-        sideBadge.textContent = unread;
-        sideBadge.classList.remove("hidden");
-      } else {
-        sideBadge.classList.add("hidden");
-      }
 
+      [globalBadge, sideBadge].forEach(badge => {
+        if (!badge) return;
+        if (unread > 0) {
+          badge.textContent = unread;
+          badge.classList.remove("hidden");
+        } else {
+          badge.classList.add("hidden");
+        }
+      });
+
+      const globalListEl = document.getElementById("globalNotifDrawerList");
       const listEl = document.getElementById("notificationsFeedList");
-      if (!listEl) return;
+      const targets = [globalListEl, listEl].filter(Boolean);
+      if (targets.length === 0) return;
 
-      if (notificationsCache.length === 0) {
-        listEl.innerHTML = `<p class="text-xs text-gray-400 text-center py-6">Nenhuma notificação registrada.</p>`;
-        return;
-      }
-
-      listEl.innerHTML = notificationsCache.map(n => `
-        <div class="p-3.5 rounded-xl border ${
-          n.is_read ? "bg-slate-950/40 border-white/5 text-gray-400" : "bg-blue-950/35 border-amber-500/30 text-white"
-        } flex items-start justify-between gap-3">
-          <div class="space-y-1">
-            <div class="flex items-center gap-2">
-              <span class="text-[10px] font-mono-code uppercase px-2 py-0.5 rounded bg-white/10 text-amber-300">${escapeHtml(n.category)}</span>
-              <p class="text-xs font-bold">${escapeHtml(n.title)}</p>
+      const htmlContent = notificationsCache.length === 0
+        ? `<p class="text-xs text-gray-400 text-center py-6">Nenhuma notificação registrada.</p>`
+        : notificationsCache.map(n => `
+          <div class="p-3 rounded-xl border ${
+            n.is_read ? "bg-slate-950/40 border-white/5 text-gray-400" : "bg-blue-950/35 border-amber-500/30 text-white"
+          } flex items-start justify-between gap-3">
+            <div class="space-y-1 min-w-0 flex-1 cursor-pointer" data-open-notif-target="${escapeHtml(n.link_target || "cases")}" data-notif-id="${n.id}">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-[10px] font-mono-code uppercase px-2 py-0.5 rounded bg-white/10 text-amber-300">${escapeHtml(n.category)}</span>
+                <p class="text-xs font-bold truncate">${escapeHtml(n.title)}</p>
+              </div>
+              <p class="text-xs text-gray-300">${escapeHtml(n.message)}</p>
+              <span class="text-[10px] text-gray-500 block">${new Date(n.created_at).toLocaleString("pt-BR")}</span>
             </div>
-            <p class="text-xs text-gray-300">${escapeHtml(n.message)}</p>
-            <span class="text-[10px] text-gray-500">${new Date(n.created_at).toLocaleString("pt-BR")}</span>
+            ${!n.is_read ? `
+              <button type="button" data-read-notif="${n.id}" class="text-[11px] text-amber-300 hover:underline shrink-0">Lida</button>
+            ` : `<span class="text-[10px] text-gray-500 shrink-0">Lida</span>`}
           </div>
-          ${!n.is_read ? `
-            <button type="button" data-read-notif="${n.id}" class="text-[11px] text-amber-300 hover:underline shrink-0">Marcar lida</button>
-          ` : `<span class="text-[10px] text-gray-500 shrink-0">Lida</span>`}
-        </div>
-      `).join("");
+        `).join("");
 
-      listEl.querySelectorAll("[data-read-notif]").forEach(btn => {
-        btn.addEventListener("click", async () => {
-          await supabaseClient.from("notifications").update({ is_read: true }).eq("id", btn.dataset.readNotif);
-          await loadSocialModule();
+      targets.forEach(targetEl => {
+        targetEl.innerHTML = htmlContent;
+        targetEl.querySelectorAll("[data-read-notif]").forEach(btn => {
+          btn.addEventListener("click", async (ev) => {
+            ev.stopPropagation();
+            await supabaseClient.from("notifications").update({ is_read: true }).eq("id", btn.dataset.readNotif);
+            await loadSocialModule();
+          });
+        });
+        targetEl.querySelectorAll("[data-open-notif-target]").forEach(item => {
+          item.addEventListener("click", async () => {
+            const nid = item.dataset.notifId;
+            const dest = item.dataset.openNotifTarget || "cases";
+            await supabaseClient.from("notifications").update({ is_read: true }).eq("id", nid);
+            document.getElementById("globalNotifDrawer")?.classList.add("hidden");
+            navigateToSection(dest);
+            await loadSocialModule();
+          });
         });
       });
     }
@@ -3543,10 +3744,31 @@
         .on("postgres_changes", { event: "*", schema: "public", table: "direct_messages" }, async (payload) => {
           const row = payload.new || payload.old;
           if (!row) return;
-          if (row.sender_id === currentProfile.id || row.recipient_id === currentProfile.id) {
-            if (activeChatFriendId && (row.sender_id === activeChatFriendId || row.recipient_id === activeChatFriendId)) {
-              await loadConversationMessages(activeChatFriendId);
+          const involvesMe = row.sender_id === currentProfile.id || row.recipient_id === currentProfile.id;
+          if (involvesMe) {
+            const peerId = row.sender_id === currentProfile.id ? row.recipient_id : row.sender_id;
+            if (activeChatFriendId === peerId) {
+              await loadConversationMessages(peerId);
+            } else if (payload.eventType === "INSERT" && row.recipient_id === currentProfile.id) {
+              const sender = allDirectoryCache.find(p => p.id === row.sender_id);
+              showToast(`Nova mensagem de @${sender?.username || "contato"}`, "info");
             }
+          }
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "case_movements" }, async (payload) => {
+          if (selectedCaseId && payload.new?.case_id === selectedCaseId) {
+            await loadCaseMovements(selectedCaseId);
+          }
+        })
+        .on("postgres_changes", { event: "*", schema: "public", table: "case_filings" }, async (payload) => {
+          if (selectedCaseId && payload.new?.case_id === selectedCaseId) {
+            await loadCaseFilings(selectedCaseId);
+          }
+        })
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "portal_appearance", filter: "id=eq.1" }, async (payload) => {
+          if (payload.new) {
+            applyPortalAppearance(payload.new);
+            lucide.createIcons();
           }
         })
         .on("postgres_changes", { event: "*", schema: "public", table: "friendships" }, async () => {
@@ -3571,7 +3793,8 @@
       surface_color: "#111827",
       text_color: "#f3f4f6",
       font_family: "'Inter', system-ui, -apple-system, sans-serif",
-      border_radius: "10px"
+      border_radius: "10px",
+      logo_url: ""
     };
 
     function switchAdminSubtab(tabName) {
@@ -3852,6 +4075,7 @@
       document.getElementById("desTextColor").value = cfg.text_color || DEFAULT_APPEARANCE.text_color;
       document.getElementById("desFontFamily").value = cfg.font_family || DEFAULT_APPEARANCE.font_family;
       document.getElementById("desBorderRadius").value = cfg.border_radius || DEFAULT_APPEARANCE.border_radius;
+      document.getElementById("desLogoUrl").value = cfg.logo_url || "";
     }
 
     function readDesignEditorValues() {
@@ -3864,8 +4088,41 @@
         surface_color: document.getElementById("desSurfaceColor").value,
         text_color: document.getElementById("desTextColor").value,
         font_family: document.getElementById("desFontFamily").value,
-        border_radius: document.getElementById("desBorderRadius").value
+        border_radius: document.getElementById("desBorderRadius").value,
+        logo_url: document.getElementById("desLogoUrl").value.trim()
       };
+    }
+
+    async function notifyCaseParticipants(caseId, category, title, message) {
+      if (!supabaseClient || !currentProfile || !caseId) return;
+      const caseObj = accessibleCasesCache.find(c => c.id === caseId);
+      const { data: parts } = await supabaseClient
+        .from("case_participants")
+        .select("user_id")
+        .eq("case_id", caseId);
+
+      const recipients = new Set();
+      if (caseObj?.created_by) recipients.add(caseObj.created_by);
+      if (caseObj?.rapporteur_id) recipients.add(caseObj.rapporteur_id);
+      (parts || []).forEach(p => recipients.add(p.user_id));
+      recipients.delete(currentProfile.id);
+
+      for (const uid of recipients) {
+        await supabaseClient.rpc("send_user_notification", {
+          p_target_user_id: uid,
+          p_category: category,
+          p_title: title,
+          p_message: message,
+          p_link_target: "cases"
+        });
+      }
+    }
+
+    function applyMobilePreviewState(enabled) {
+      document.body.classList.toggle("mobile-preview-mode", enabled);
+      localStorage.setItem("pj_mobile_preview", enabled ? "1" : "0");
+      const lbl = document.getElementById("mobilePreviewLabel");
+      if (lbl) lbl.textContent = enabled ? "Mobile: ON" : "Mobile";
     }
 
     // =========================================================================
@@ -3995,7 +4252,13 @@
           movement_type: "Alteração de Situação",
           description: `Situação processual alterada para "${newStatus}" por @${currentProfile.username}.`
         });
-        showToast("Situação do processo atualizada.", "success");
+        await notifyCaseParticipants(
+          selectedCaseId,
+          "Movimentação",
+          "Situação processual atualizada",
+          `O processo teve sua situação alterada para "${newStatus}" por @${currentProfile.username}.`
+        );
+        showToast("Situação do processo atualizada e partes notificadas.", "success");
         await loadCasesModule();
       });
 
@@ -4045,8 +4308,15 @@
           movement_type: "Vinculação de Parte",
           description: `Novo participante vinculado na função "${partyRole}" (${SIDE_LABELS[side] || side}).`
         });
+        await supabaseClient.rpc("send_user_notification", {
+          p_target_user_id: userId,
+          p_category: "Processo",
+          p_title: "Você foi incluído em um processo",
+          p_message: `@${currentProfile.username} vinculou você aos autos como "${partyRole}".`,
+          p_link_target: "cases"
+        });
         document.getElementById("addParticipantForm").reset();
-        showToast("Participante vinculado aos autos.", "success");
+        showToast("Participante vinculado e notificado!", "success");
         await openCaseDetail(selectedCaseId);
       });
 
@@ -4290,6 +4560,82 @@
         applyPortalAppearance(payload);
         showToast("Identidade visual publicada no Supabase para todos os usuários!", "success");
         await loadAdminModule();
+      });
+
+      // Listeners de Mobile Preview, Sino Global, Atalho Centralizado e Logo do Portal
+      applyMobilePreviewState(localStorage.getItem("pj_mobile_preview") === "1");
+
+      document.getElementById("btnToggleMobilePreview").addEventListener("click", () => {
+        const next = !document.body.classList.contains("mobile-preview-mode");
+        applyMobilePreviewState(next);
+        showToast(next ? "Modo Mobile Preview ativado (412px)." : "Visualização Desktop restaurada.", "info");
+      });
+
+      document.getElementById("btnCardToggleMobile").addEventListener("click", () => {
+        const next = !document.body.classList.contains("mobile-preview-mode");
+        applyMobilePreviewState(next);
+      });
+
+      document.getElementById("btnGlobalNotifBell").addEventListener("click", () => {
+        document.getElementById("globalNotifDrawer").classList.toggle("hidden");
+      });
+      document.getElementById("btnCloseGlobalNotifDrawer").addEventListener("click", () => {
+        document.getElementById("globalNotifDrawer").classList.add("hidden");
+      });
+      document.getElementById("btnCardOpenNotifs").addEventListener("click", () => {
+        document.getElementById("globalNotifDrawer").classList.remove("hidden");
+      });
+      document.getElementById("btnGlobalMarkAllRead").addEventListener("click", async () => {
+        if (!currentProfile) return;
+        await supabaseClient
+          .from("notifications")
+          .update({ is_read: true })
+          .eq("user_id", currentProfile.id)
+          .eq("is_read", false);
+        await loadSocialModule();
+      });
+
+      document.getElementById("btnQuickSettings").addEventListener("click", () => {
+        navigateToSection("profile");
+        setTimeout(() => {
+          document.getElementById("centralSettingsCard")?.scrollIntoView({ behavior: "smooth" });
+        }, 100);
+      });
+
+      document.getElementById("desLogoFileInput").addEventListener("change", async (e) => {
+        const file = e.target.files?.[0];
+        if (!file || !supabaseClient || !currentProfile?.is_supreme_admin) return;
+        if (file.size > 5 * 1024 * 1024) {
+          showToast("O logotipo deve ter no máximo 5 MB.", "error");
+          return;
+        }
+        const ext = file.name.split(".").pop().toLowerCase() || "png";
+        const path = `branding/portal_logo_${Date.now()}.${ext}`;
+        const { error: upErr } = await supabaseClient.storage
+          .from("portal-branding")
+          .upload(path, file, { upsert: true, contentType: file.type });
+
+        if (upErr) {
+          showToast("Erro ao enviar logo (verifique o bucket portal-branding): " + upErr.message, "error");
+          return;
+        }
+        const { data: pub } = supabaseClient.storage.from("portal-branding").getPublicUrl(path);
+        if (pub?.publicUrl) {
+          document.getElementById("desLogoUrl").value = pub.publicUrl;
+          const draft = readDesignEditorValues();
+          applyPortalAppearance(draft);
+          lucide.createIcons();
+          showToast("Logo carregada! Clique em 'Salvar e Publicar' para gravar.", "success");
+        }
+        e.target.value = "";
+      });
+
+      document.getElementById("btnRemovePortalLogo").addEventListener("click", () => {
+        document.getElementById("desLogoUrl").value = "";
+        const draft = readDesignEditorValues();
+        applyPortalAppearance(draft);
+        lucide.createIcons();
+        showToast("Logo removida da prévia. Clique em 'Salvar e Publicar' para confirmar.", "info");
       });
 
       initSupabase();
